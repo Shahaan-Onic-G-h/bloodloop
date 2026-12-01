@@ -1,0 +1,55 @@
+:root{--bl-red:#B91C1C;--bl-navy:#111827;--bl-bg:#F8FAFC;--bl-green:#15803D;--bl-orange:#D97706;--bl-white:#fff}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bl-bg);color:var(--bl-navy)}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--bl-orange);outline-offset:2px}
+.bl-nav{background:transparent;transition:background .25s,box-shadow .25s;padding:.9rem 0}
+.bl-nav.scrolled{background:var(--bl-navy);box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.bl-nav .nav-link{color:rgba(255,255,255,.8);font-weight:500}
+.bl-nav .nav-link:hover{color:#fff}
+@media(max-width:991px){.bl-nav{background:var(--bl-navy)}}
+.bl-brand{font-weight:800;font-size:1.35rem;letter-spacing:.02em;color:#fff;text-decoration:none}
+.bl-brand i,.bl-brand span{color:#ef4444}
+.bl-hero{background:var(--bl-navy);padding:8rem 0 5rem;min-height:100vh;display:flex;align-items:center}
+.bl-h1{font-size:clamp(2.4rem,5.5vw,4.2rem);font-weight:800;line-height:1.05;color:#fff;letter-spacing:-.02em}
+.bl-group{border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:6px;padding:.25rem .65rem;font-weight:700;font-size:.9rem}
+.bl-loop{max-width:440px;margin:0 auto}
+.bl-loop svg{width:100%;height:auto}
+.ring{fill:none;stroke:rgba(255,255,255,.14);stroke-width:2}
+.ring-run{fill:none;stroke:#ef4444;stroke-width:4;stroke-linecap:round;stroke-dasharray:calc(2*3.1416*150);stroke-dashoffset:calc(2*3.1416*150);transform:rotate(-90deg);transform-origin:200px 200px;transition:stroke-dashoffset .9s ease}
+.node circle{fill:var(--bl-navy);stroke:rgba(255,255,255,.4);stroke-width:2;transition:all .4s}
+.node.on circle{fill:#ef4444;stroke:#fff}
+.lbl-big{fill:#fff;font-size:30px;font-weight:800}
+.lbl-small{fill:rgba(255,255,255,.65);font-size:12px}
+.bl-section{padding:5.5rem 0}
+.bl-h2{font-weight:800;font-size:clamp(1.7rem,3.2vw,2.4rem);letter-spacing:-.01em}
+.bl-lede{max-width:60ch;margin-top:.6rem}
+.bl-feature,.bl-role{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:1.5rem;height:100%}
+.bl-feature i,.bl-role i{font-size:1.6rem;color:var(--bl-red)}
+.bl-feature h3,.bl-role h3{font-size:1.1rem;font-weight:700;margin:.8rem 0 .4rem}
+.bl-feature p,.bl-role p{color:#4b5563;margin:0;font-size:.95rem}
+.bl-dark{background:var(--bl-navy)}
+.bl-steps{list-style:none;padding:0;margin:3rem 0 0;display:grid;grid-template-columns:repeat(6,1fr);gap:1rem;position:relative}
+.bl-steps::before{content:"";position:absolute;top:19px;left:4%;right:4%;height:2px;background:rgba(255,255,255,.2)}
+.bl-steps li{position:relative}
+.bl-steps span{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--bl-red);color:#fff;font-weight:700;position:relative}
+.bl-steps h3{color:#fff;font-size:1.05rem;font-weight:700;margin:.9rem 0 .3rem}
+.bl-steps p{color:rgba(255,255,255,.65);font-size:.88rem;margin:0}
+@media(max-width:991px){.bl-steps{grid-template-columns:1fr 1fr}.bl-steps::before{display:none}}
+@media(max-width:520px){.bl-steps{grid-template-columns:1fr}}
+.bl-safety{background:#fff;border-top:4px solid var(--bl-green)}
+.bl-footer{background:#0b1220}
+.bl-footer a{color:rgba(255,255,255,.7);text-decoration:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+.bl-nav.solid{background:var(--bl-navy);box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.bl-msgs{padding-top:84px;margin-bottom:-70px;position:relative;z-index:5}
+.bl-auth{padding:8rem 0 4rem;min-height:100vh}
+.bl-card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:1.5rem}
+.bl-dash{padding-top:64px;min-height:100vh}
+.bl-side{background:var(--bl-navy);padding:1.25rem .75rem;min-height:calc(100vh - 64px)}
+.bl-side .nav-link{color:rgba(255,255,255,.8);border-radius:6px;font-size:.93rem}
+.bl-side a.nav-link:hover{background:rgba(255,255,255,.1);color:#fff}
+.bl-side .soon{opacity:.4;cursor:not-allowed}
+.bl-side i{margin-right:.5rem}
+.bl-stat{font-size:2rem;font-weight:800;color:var(--bl-red)}
+@media(max-width:991px){.bl-side{min-height:0}}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="bl-hero">
+  <div class="container">
+    <div class="row align-items-center gy-5">
+      <div class="col-lg-6">
+        <h1 class="bl-h1">Every unit of blood matters.</h1>
+        <p class="lead text-white-50 mt-3">BLOODLOOP connects donors, hospitals, blood banks and administrators, so the right blood reaches the right place at the right time.</p>
+        <div class="d-flex flex-wrap gap-3 mt-4">
+          <a href="#features" class="btn btn-danger btn-lg px-4">Explore the platform</a>
+          <a href="#journey" class="btn btn-outline-light btn-lg px-4">Follow a unit of blood</a>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-4" aria-label="Blood groups supported">
+          {% for g in blood_groups %}<span class="bl-group">{{ g }}</span>{% endfor %}
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="bl-loop" aria-label="The BLOODLOOP cycle: collection, testing, processing, storage, dispatch, receipt">
+          <svg viewBox="0 0 400 400" role="img" aria-hidden="true">
+            <circle class="ring" cx="200" cy="200" r="150"/>
+            <circle class="ring-run" cx="200" cy="200" r="150"/>
+            {% for name, desc in journey %}<g class="node" data-i="{{ forloop.counter0 }}"><circle r="9"/></g>{% endfor %}
+            <text x="200" y="196" text-anchor="middle" class="lbl-big" id="loopLabel">Collection</text>
+            <text x="200" y="224" text-anchor="middle" class="lbl-small" id="loopDesc">Donation is registered against a verified donor.</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bl-section" id="features">
+  <div class="container">
+    <h2 class="bl-h2">Ten modules, one connected network</h2>
+    <p class="text-secondary bl-lede">Each module is built around real blood bank workflows. Stock figures appear only when banks record real inventory.</p>
+    <div class="row g-4 mt-1">
+      {% for icon, title, text in features %}
+      <div class="col-md-6 col-lg-4"><div class="bl-feature"><i class="bi {{ icon }}"></i><h3>{{ title }}</h3><p>{{ text }}</p></div></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="bl-section bl-dark" id="journey">
+  <div class="container">
+    <h2 class="bl-h2 text-white">The journey of one unit</h2>
+    <p class="bl-lede text-white-50">Every step is recorded, so a unit's history can always be traced.</p>
+    <ol class="bl-steps">
+      {% for name, desc in journey %}<li><span>{{ forloop.counter }}</span><h3>{{ name }}</h3><p>{{ desc }}</p></li>{% endfor %}
+    </ol>
+  </div>
+</section>
+
+<section class="bl-section" id="roles">
+  <div class="container">
+    <h2 class="bl-h2">Built for four kinds of users</h2>
+    <div class="row g-4 mt-1">
+      {% for icon, title, text in roles %}
+      <div class="col-md-6 col-lg-3"><div class="bl-role"><i class="bi {{ icon }}"></i><h3>{{ title }}</h3><p>{{ text }}</p></div></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="bl-section bl-safety" id="safety">
+  <div class="container">
+    <div class="row align-items-center gy-3">
+      <div class="col-lg-4"><h2 class="bl-h2 mb-0">People decide. Software helps.</h2></div>
+      <div class="col-lg-8"><p class="mb-0">Compatibility, donor eligibility, testing, release, storage and transfusion decisions follow validated medical procedures and are approved by qualified professionals. Forecasts and matches are suggestions. They never approve a transfusion.</p></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

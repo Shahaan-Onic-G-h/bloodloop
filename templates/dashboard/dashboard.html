@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block nav_cls %}solid{% endblock %}
+{% block title %}Dashboard - BLOODLOOP{% endblock %}
+{% block content %}
+<div class="bl-dash container-fluid">
+  <div class="row">
+    <aside class="col-lg-2 bl-side">
+      <ul class="nav flex-column">
+        {% for icon, label, url in sidebar %}
+        <li class="nav-item">{% if url %}<a class="nav-link" href="{% url url %}"><i class="bi {{ icon }}"></i> {{ label }}</a>
+        {% else %}<span class="nav-link soon" title="Arrives in a later phase"><i class="bi {{ icon }}"></i> {{ label }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </aside>
+    <section class="col-lg-10 p-4">
+      <h1 class="h3 fw-bold mb-1">
+        {% if role == "admin" %}Command centre{% elif role == "donor" %}Welcome, {{ user.first_name|default:user.username }}{% else %}{{ user.first_name|default:user.username }}{% endif %}
+      </h1>
+      <p class="text-secondary">Signed in as {{ user.get_role_display }}.</p>
+      {% if not user.is_verified %}<div class="alert alert-warning">Verification pending. An administrator must approve your institution before requests and inventory tools are enabled.</div>{% endif %}
+
+      {% if verify_page %}
+        <h2 class="h5">Institutions awaiting verification</h2>
+        {% for u in verify_users %}
+        <div class="bl-card d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+          <div><strong>{{ u.first_name }}</strong> <span class="badge text-bg-secondary">{{ u.get_role_display }}</span><br><span class="small text-secondary">{{ u.email }} &middot; {{ u.phone|default:"no phone" }}</span></div>
+          <form method="post" action="{% url 'accounts:verify_action' u.pk %}" class="d-flex gap-2">{% csrf_token %}
+            <button name="action" value="approve" class="btn btn-success btn-sm">Approve</button>
+            <button name="action" value="reject" class="btn btn-outline-danger btn-sm">Reject</button>
+          </form>
+        </div>
+        {% empty %}<div class="bl-card text-secondary">Nothing waiting. New hospital and blood bank sign-ups will appear here.</div>{% endfor %}
+      {% elif role == "admin" %}
+        <div class="row g-3">
+          {% for label, n in counts.items %}<div class="col-6 col-xl-3"><div class="bl-card"><div class="bl-stat">{{ n }}</div><div class="text-secondary small">{{ label }} accounts</div></div></div>{% endfor %}
+          {% for label, n in stats.items %}<div class="col-6 col-xl-3"><div class="bl-card"><div class="bl-stat">{{ n }}</div><div class="text-secondary small">{{ label|title }}</div></div></div>{% endfor %}
+        </div>
+        <a href="{% url 'accounts:verify' %}" class="btn btn-danger mt-4">Review {{ pending }} pending verification{{ pending|pluralize }}</a>
+      {% elif role == "donor" %}
+        <div class="bl-card"><h2 class="h5">Your donor tools</h2><p>Keep your contact preferences current and book at a verified blood bank. Staff determine eligibility.</p><a class="btn btn-danger" href="{% url 'donations:appointments' %}">Book an appointment</a> <a class="btn btn-outline-danger" href="{% url 'donors:passport' %}">Open donor passport</a></div>
+      {% elif role == "hospital" %}
+        <div class="bl-card"><h2 class="h5">Hospital coordination</h2><p>Create requests, review matches and track shipment receipts. Staff confirm all clinical decisions.</p><a class="btn btn-danger" href="{% url 'blood_requests:create' %}">Create blood request</a> <a class="btn btn-outline-danger" href="{% url 'tracking:hospital' %}">Track dispatch</a></div>
+      {% elif role == "blood_bank" %}
+        <div class="bl-card"><h2 class="h5">Blood bank operations</h2><p>Manage tests, inventory, appointments, exchange offers and dispatches.</p><a class="btn btn-danger" href="{% url 'inventory:list' %}">Open inventory</a> <a class="btn btn-outline-danger" href="{% url 'blood_requests:bank' %}">Review network requests</a></div>
+      {% else %}
+        <div class="bl-card text-secondary">
+          <i class="bi bi-hourglass-split fs-3 text-danger"></i>
+          <p class="mb-0 mt-2">Your tools appear here as each module is added. No stock, request or donation data exists yet, so nothing is shown rather than made up.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

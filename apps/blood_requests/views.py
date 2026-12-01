@@ -1,0 +1,87 @@
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+from apps.accounts.permissions import role_required
+from apps.accounts.views import SIDEBAR
+from apps.bloodbanks.models import BloodBank
+from apps.hospitals.models import Hospital
+from apps.inventory.choices import Status
+from .forms import BloodRequestForm
+from .models import BloodRequest, RequestMatch
+from .services import approve_match, create_blood_request, decline_match, reserve_unit
+
+
+def _hospital(request):
+    if not request.user.is_verified:
+        raise PermissionDenied("Your hospital must be verified before requesting blood.")
+    try:
+        return request.user.hospital
+    except Hospital.DoesNotExist:
+        raise PermissionDenied("Hospital profile is missing; contact an administrator.")
+
+
+@role_required("hospital")
+def create_request(request):
+    hospital = _hospital(request)
+    form = BloodRequestForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            create_blood_request(hospital, request.user, **form.cleaned_data)
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0])
+            return render(request, "inventory/form.html", {"role": "hospital", "sidebar": SIDEBAR["hospital"], "form": form, "title": "Create blood request"})
+        messages.success(request, "Blood request submitted to the network. Staff review all matches for clinical suitability.")
+        return redirect("blood_requests:history")
+    return render(request, "inventory/form.html", {"role": "hospital", "sidebar": SIDEBAR["hospital"], "form": form, "title": "Create blood request"})
+
+
+@role_required("hospital")
+def request_history(request):
+    hospital = _hospital(request)
+    rows = BloodRequest.objects.filter(hospital=hospital).prefetch_related("matches__unit", "matches__bank").order_by("-created_at")
+    return render(request, "requests/history.html", {"role": "hospital", "sidebar": SIDEBAR["hospital"], "rows": rows})
+
+
+@role_required("blood_bank")
+def bank_requests(request):
+    bank = get_object_or_404(BloodBank, user=request.user)
+    rows = BloodRequest.objects.filter(status__in=[BloodRequest.Status.OPEN, BloodRequest.Status.PARTIAL]).select_related("hospital").order_by("needed_by")
+    stock = bank.units.filter(status=Status.AVAILABLE)
+    return render(request, "requests/bank.html", {"role": "blood_bank", "sidebar": SIDEBAR["blood_bank"], "rows": rows, "stock": stock})
+
+
+@role_required("blood_bank")
+@require_POST
+def reserve(request, request_id, unit_id):
+    bank = get_object_or_404(BloodBank, user=request.user, user__is_verified=True)
+    try:
+        reserve_unit(request_id, unit_id, bank, request.user)
+        messages.success(request, "Unit reserved. Bank staff must approve the match before dispatch.")
+    except (ValidationError, BloodRequest.DoesNotExist) as exc:
+        messages.error(request, exc.messages[0] if isinstance(exc, ValidationError) else "Request is no longer available.")
+    return redirect("blood_requests:bank")
+
+
+@role_required("blood_bank")
+@require_POST
+def approve(request, match_id):
+    bank = get_object_or_404(BloodBank, user=request.user, user__is_verified=True)
+    try:
+        approve_match(match_id, bank, request.user)
+        messages.success(request, "Request match approved.")
+    except (ValidationError, RequestMatch.DoesNotExist) as exc:
+        messages.error(request, exc.messages[0] if isinstance(exc, ValidationError) else "Match is no longer available.")
+    return redirect("tracking:bank")
+
+
+@role_required("blood_bank")
+@require_POST
+def decline(request, match_id):
+    bank = get_object_or_404(BloodBank, user=request.user, user__is_verified=True)
+    try:
+        decline_match(match_id, bank, request.user)
+        messages.success(request, "Reservation declined and the unit returned to available stock.")
+    except (ValidationError, RequestMatch.DoesNotExist) as exc:
+        messages.error(request, exc.messages[0] if isinstance(exc, ValidationError) else "Match is no longer available.")
+    return redirect("tracking:bank")

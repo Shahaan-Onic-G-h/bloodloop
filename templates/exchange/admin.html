@@ -1,0 +1,2 @@
+{% extends "dashboard/shell.html" %}
+{% block main %}<h1 class="h3">Exchange monitor</h1>{% for req in rows %}<div class="card p-3 mb-2">{{ req.offer.bank.name }} → {{ req.requester_bank.name }} · {{ req.get_status_display }} · {{ req.created_at }}<ul>{% for item in req.offer.items.all %}<li>{{ item.unit.unit_code }} · {{ item.unit.blood_group }} · {{ item.unit.get_component_display }}</li>{% endfor %}</ul></div>{% empty %}<p class="text-muted">No exchange activity yet.</p>{% endfor %}{% endblock %}

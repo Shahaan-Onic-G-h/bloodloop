@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block nav_cls %}solid{% endblock %}
+{% block title %}Log in - BLOODLOOP{% endblock %}
+{% block content %}
+<section class="bl-auth"><div class="container"><div class="bl-card mx-auto" style="max-width:440px">
+  <h1 class="h3 fw-bold">Log in</h1>
+  <form method="post" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors.0 }}</div>{% endif %}
+    {% for f in form %}<div class="mb-3"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>{% endfor %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-danger w-100">Log in</button>
+  </form>
+  <p class="small mt-3 mb-0">New here? <a href="{% url 'accounts:register' %}">Create an account</a></p>
+</div></div></section>
+{% endblock %}

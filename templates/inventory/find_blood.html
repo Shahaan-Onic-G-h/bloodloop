@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block nav_cls %}solid{% endblock %}
+{% block title %}Find blood - BLOODLOOP{% endblock %}
+{% block content %}
+<section class="bl-auth"><div class="container">
+  <h1 class="bl-h2">Find blood</h1>
+  <p class="text-secondary">Shows verified blood banks currently listing available stock. Availability is indicative. Call the bank to confirm, and clinical suitability is decided by medical staff.</p>
+  <form class="row g-2 my-3" method="get">
+    <div class="col-md-2"><select name="group" class="form-select" required><option value="">Blood group</option>{% for g in groups %}<option value="{{ g.value }}" {% if q.group == g.value %}selected{% endif %}>{{ g.label }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><select name="component" class="form-select"><option value="">Any component</option>{% for c in components %}<option value="{{ c.value }}" {% if q.component == c.value %}selected{% endif %}>{{ c.label }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><input name="city" class="form-control" placeholder="City (optional)" value="{{ q.city }}"></div>
+    <div class="col-md-2"><button class="btn btn-danger w-100">Search</button></div>
+  </form>
+  {% if results is not None %}
+    {% for r in results %}<div class="bl-card d-flex justify-content-between mb-2"><div><strong>{{ r.bank__name }}</strong><br><span class="small text-secondary">{{ r.bank__city|default:"City not set" }} &middot; {{ r.bank__phone|default:"No phone listed" }}</span></div><div class="bl-stat">{{ r.n }}<span class="fs-6 text-secondary"> units</span></div></div>
+    {% empty %}<div class="bl-card text-secondary">No verified bank lists this blood group right now. Try another component or city.</div>{% endfor %}
+  {% endif %}
+</div></section>
+{% endblock %}

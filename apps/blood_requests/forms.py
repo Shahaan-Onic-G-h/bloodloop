@@ -1,0 +1,25 @@
+from django import forms
+from apps.inventory.choices import BloodGroup, Component
+from .models import BloodRequest
+
+
+class BloodRequestForm(forms.ModelForm):
+    class Meta:
+        model = BloodRequest
+        fields = ("blood_group", "component", "units_requested", "needed_by", "urgency", "notes")
+        widgets = {"needed_by": forms.DateTimeInput(attrs={"type": "datetime-local"}), "notes": forms.Textarea(attrs={"rows": 3})}
+
+    urgency = forms.ChoiceField(choices=[("routine", "Routine"), ("urgent", "Urgent"), ("emergency", "Emergency")])
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["blood_group"].choices = BloodGroup.choices
+        self.fields["component"].choices = Component.choices
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
+
+    def clean_units_requested(self):
+        value = self.cleaned_data["units_requested"]
+        if not 1 <= value <= 100:
+            raise forms.ValidationError("Request between 1 and 100 units.")
+        return value

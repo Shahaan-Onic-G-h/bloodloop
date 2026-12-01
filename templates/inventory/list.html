@@ -1,0 +1,23 @@
+{% extends "dashboard/shell.html" %}
+{% block main %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 fw-bold mb-0">Blood inventory</h1>
+  <a href="{% url 'inventory:add' %}" class="btn btn-danger">Register donation</a></div>
+{% if not user.is_verified %}<div class="alert alert-warning">Verification pending. You can view inventory but not change it yet.</div>{% endif %}
+<div class="row g-2 mb-4">{% for g, n in stock %}<div class="col-3 col-xl-auto"><div class="bl-card py-2 text-center"><strong>{{ g }}</strong><div class="bl-stat fs-4">{{ n }}</div></div></div>{% endfor %}</div>
+<p class="small text-secondary">Counts show available, unexpired units only.</p>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-auto"><select name="blood_group" class="form-select"><option value="">All groups</option>{% for g in groups %}<option value="{{ g.value }}">{{ g.label }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><select name="status" class="form-select"><option value="">All statuses</option>{% for s in statuses %}<option value="{{ s.value }}">{{ s.label }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-outline-dark">Filter</button></div>
+</form>
+<div class="table-responsive bl-card p-0"><table class="table align-middle mb-0">
+<thead><tr><th>Unit</th><th>Group</th><th>Component</th><th>Expiry</th><th>Status</th><th>Action</th><th>Journey update</th></tr></thead><tbody>
+{% for u, nxt in rows %}<tr>
+  <td>{{ u.unit_code }}{% if u.is_demo %} <span class="badge text-bg-warning">demo</span>{% endif %}</td><td>{{ u.blood_group }}</td><td>{{ u.get_component_display }}</td>
+  <td>{{ u.expiry_date }}{% if u.expiry_date < today and u.status != "discarded" and u.status != "dispatched" %} <span class="badge text-bg-danger">expired</span>{% endif %}</td>
+  <td>{{ u.get_status_display }}</td>
+  <td>{% for val, label in nxt %}<form method="post" action="{% url 'inventory:move' u.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="to" value="{{ val }}"><button class="btn btn-sm btn-outline-secondary">{{ label }}</button></form> {% endfor %}</td>
+  <td>{% if u.status == 'testing' or u.status == 'available' %}<form method="post" action="{% url 'tracking:event' u.pk %}" class="d-flex gap-1">{% csrf_token %}<select name="event" class="form-select form-select-sm"><option value="processing">Processing</option>{% if u.status == 'available' %}<option value="storage">Storage</option>{% endif %}</select><button class="btn btn-sm btn-outline-danger">Record</button></form>{% endif %}<a href="{% url 'tracking:journey' u.pk %}">Timeline</a></td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-secondary py-4">No units yet. Register a donation to begin.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

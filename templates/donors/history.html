@@ -1,0 +1,2 @@
+{% extends "dashboard/shell.html" %}
+{% block main %}<h1 class="h3">Donation history</h1>{% for unit in donations %}<article class="card p-3 mb-2"><strong>{{ unit.collected_on }} · {{ unit.bank.name }}</strong><span>{{ unit.blood_group }} · {{ unit.get_component_display }} · {{ unit.get_status_display }}</span><a href="{% url 'donations:certificate' unit.pk %}">Download donation record</a></article>{% empty %}<div class="card p-4 text-muted">No donation history yet.</div>{% endfor %}{% endblock %}

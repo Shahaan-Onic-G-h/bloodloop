@@ -1,0 +1,9 @@
+{% extends "dashboard/shell.html" %}
+{% block main %}
+<h1 class="h3">Redistribution optimizer</h1>
+<div class="alert alert-warning">Recommendations are read-only planning proposals. Distances are straight-line estimates, road time assumes 40 km/h, and transport cost uses a configurable-in-code demo estimate of ₹15/km. Compatible groups use conservative rules; humans must approve every offer and transfer.</div>
+<div class="table-responsive"><table class="table"><thead><tr><th>From → to</th><th>Component</th><th>Planning groups</th><th>Units</th><th>Distance / time</th><th>Estimated cost</th><th>Earliest expiry</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.from_bank.name }} → {{ row.to_bank.name }}</td><td>{{ row.component }}</td><td>{{ row.donor_group }} → {{ row.recipient_group }}</td><td>{{ row.units }}</td><td>{{ row.distance_km }} km · {{ row.travel_minutes }} min</td><td>₹{{ row.transport_cost }}</td><td>{{ row.expires }}</td></tr>{% empty %}<tr><td colspan="7">No evidence-backed redistribution proposal is available. Missing forecast history or coordinates will suppress proposals.</td></tr>{% endfor %}
+</tbody></table></div>
+<p>To proceed, an authorized bank staff member must create an offer in <a href="{% url 'blood_exchange:home' %}">Blood Exchange</a>; the receiving bank must request it and the offering bank must approve. This recommendation does not create a transfer.</p>
+{% endblock %}

@@ -51,6 +51,8 @@ INSTALLED_APPS = [
     "apps.tracking",
     "apps.reports",
     "apps.audit",
+    "apps.intelligence",
+    "apps.cold_chain",
 ]
 
 MIDDLEWARE = [

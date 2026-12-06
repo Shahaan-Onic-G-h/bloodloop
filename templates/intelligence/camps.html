@@ -1,0 +1,8 @@
+{% extends "dashboard/shell.html" %}
+{% block main %}
+<h1 class="h3">Donation camp recommender</h1>
+<div class="alert alert-warning">Recommendations summarize shortages from bank-level forecasts and current available units. Suggested start date is a planning placeholder; it is not a booking, donor commitment, or medical eligibility decision.</div>
+<div class="table-responsive"><table class="table"><thead><tr><th>City</th><th>Group / component</th><th>Forecast deficit</th><th>Suggested planning date</th><th>Evidence</th><th>Blood banks</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.city }}</td><td>{{ row.group }} · {{ row.component }}</td><td>{{ row.deficit }} unit(s)</td><td>{{ suggested_start }}</td><td>{{ row.evidence }}</td><td>{{ row.banks|join:", " }}</td></tr>{% empty %}<tr><td colspan="6">No evidence-backed camp recommendation. Train forecasts after sufficient matched request history exists.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

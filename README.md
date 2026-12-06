@@ -1,6 +1,29 @@
 # BLOODLOOP
 
-BLOODLOOP is a Django and MySQL project for blood bank coordination. The current local build includes account registration and login, four role-specific dashboards, role-based route protection, institution verification, existing coordination modules, and Django admin. Workflows described as advanced intelligence remain incomplete or simulated and must not be treated as clinical functionality. The homepage's network counts are illustrative; they are not connected to live inventory.
+BLOODLOOP is a Django and MySQL academic platform for blood bank coordination. It includes four role-specific dashboards, institution verification, inventory and request workflows, simulated advisory features, and Django admin. Homepage network counts are illustrative. Advanced features are not validated clinical functionality; see [clinical simulation boundaries](docs/clinical-simulation-notes.md).
+
+## Functional development modules
+
+- Blood banks can manage unit-level inventory, safety test records, storage locations, audited corrections, quarantine, request matching, dispatch, and exchange offers.
+- Hospitals can create, update, and cancel requests; emergency requests include inventory-first matching and donor contact requests that reveal contact information only after donor consent.
+- Donors can manage opt-in preferences, appointments, and emergency contact requests. The application does not determine donor eligibility.
+- Administrators have live database-backed dashboards, audit review, and bank-level forecast/camp-recommendation tools.
+- Expiry scoring uses remaining shelf life, FEFO position, and available demand evidence. Forecasts compare held-out MAE with a training-mean baseline. Redistribution suggestions are advisory and do not create transfers.
+- Cold-chain readings are simulated. Each bank configures component-specific limits from its approved local procedure before alerts are generated.
+
+## Demo data and audit verification
+
+After starting MySQL and applying migrations, run these commands from the project root with the virtual environment active:
+
+```powershell
+python manage.py seed_demo_data
+python manage.py verify_audit_chain
+python manage.py test tests
+```
+
+The seed command is idempotent and creates fictional records explicitly marked as demo, including temperature readings marked simulated. Demo accounts use the local-only password `Demo-Passw0rd!`; do not expose these accounts outside a private development machine. The command creates no Django superuser. Create an administrator with `python manage.py createsuperuser` when needed.
+
+Retrain forecasts with `python manage.py retrain_demand_model`. Demo records are excluded by default. `python manage.py retrain_demand_model --include-demo` is for simulation and labels the resulting forecasts as demo-trained; those forecasts are excluded from other recommendations.
 
 ## Download and install on Windows
 

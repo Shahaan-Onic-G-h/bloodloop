@@ -3,8 +3,9 @@
 <div class="d-flex justify-content-between align-items-center mb-4"><div><h1 class="h3">Request history</h1><p class="text-muted">Requests and unit-level fulfilment status.</p></div><a class="btn btn-danger" href="{% url 'blood_requests:create' %}">New request</a></div>
 {% for item in rows %}
 <article class="card p-3 mb-3">
-  <div class="d-flex justify-content-between"><strong>{{ item.get_blood_group_display|default:item.blood_group }} · {{ item.get_component_display|default:item.component }} · {{ item.units_requested }} unit(s)</strong><span class="badge bg-secondary">{{ item.get_status_display }}</span></div>
+  <div class="d-flex justify-content-between"><strong>{{ item.get_blood_group_display|default:item.blood_group }} · {{ item.get_component_display|default:item.component }} · {{ item.units_requested }} unit(s) {% if item.is_demo %}<span class="badge bg-warning text-dark">DEMO</span>{% endif %}</strong><span class="badge bg-secondary">{{ item.get_status_display }}</span></div>
   <small class="text-muted">Needed by {{ item.needed_by }}</small>
+  {% if item.urgency == 'emergency' %}<a class="btn btn-sm btn-outline-danger ms-2" href="{% url 'smart_matching:emergency' item.pk %}">Open smart emergency matching</a>{% endif %}
   <ul class="mt-3">{% for match in item.matches.all %}<li>{{ match.unit.unit_code }} — {{ match.bank.name }} — {{ match.get_status_display }}{% if match.unit.status == 'dispatched' or match.unit.status == 'received' %} · <a href="{% url 'tracking:journey' match.unit_id %}">Blood Journey</a>{% endif %}</li>{% empty %}<li>Awaiting a bank match.</li>{% endfor %}</ul>
   {% if item.status == 'open' and not item.matches.exists %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'blood_requests:edit' item.pk %}">Edit</a>{% endif %}
   {% if item.status == 'open' or item.status == 'partial' or item.status == 'approved' %}<form class="d-inline" method="post" action="{% url 'blood_requests:cancel' item.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Cancel request</button></form>{% endif %}

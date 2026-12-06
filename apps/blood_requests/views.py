@@ -1,12 +1,14 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 from apps.accounts.permissions import role_required
 from apps.accounts.views import SIDEBAR
 from apps.bloodbanks.models import BloodBank
 from apps.hospitals.models import Hospital
 from apps.inventory.choices import Status
+from apps.compatibility.rules import compatible
 from .forms import BloodRequestForm
 from .models import BloodRequest, RequestMatch
 from .services import approve_match, cancel_blood_request, create_blood_request, decline_match, reserve_unit, update_blood_request
@@ -75,9 +77,18 @@ def request_history(request):
 
 @role_required("blood_bank")
 def bank_requests(request):
+    if not request.user.is_verified:
+        raise PermissionDenied("Your blood bank must be verified before reviewing requests.")
     bank = get_object_or_404(BloodBank, user=request.user)
     rows = BloodRequest.objects.filter(status__in=[BloodRequest.Status.OPEN, BloodRequest.Status.PARTIAL]).select_related("hospital").order_by("needed_by")
-    stock = bank.units.filter(status=Status.AVAILABLE)
+    stock = bank.units.filter(status=Status.AVAILABLE, expiry_date__gte=timezone.localdate())
+    rows = list(rows)
+    for item in rows:
+        candidates = stock.filter(component=item.component)
+        if item.urgency == "emergency" and item.component == "rbc":
+            item.suggested_units = [unit for unit in candidates if compatible(unit.blood_group, item.blood_group, item.component)]
+        else:
+            item.suggested_units = candidates.filter(blood_group=item.blood_group)
     return render(request, "requests/bank.html", {"role": "blood_bank", "sidebar": SIDEBAR["blood_bank"], "rows": rows, "stock": stock})
 
 

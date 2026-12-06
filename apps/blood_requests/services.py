@@ -3,6 +3,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.inventory.choices import BloodGroup, Component, Status
+from apps.compatibility.rules import compatible
 from apps.inventory.models import InventoryMovement
 from .models import BloodRequest, RequestMatch
 from apps.audit.services import audit
@@ -90,7 +91,10 @@ def reserve_unit(request_id, unit_id, bank, user):
     if unit.request_match.exclude(status__in=[RequestMatch.Status.DECLINED, RequestMatch.Status.REJECTED,
             RequestMatch.Status.DAMAGED, RequestMatch.Status.CANCELLED]).exists():
         raise ValidationError("This unit already has an active request match.")
-    if unit.blood_group != request.blood_group or unit.component != request.component:
+    exact_match = unit.blood_group == request.blood_group and unit.component == request.component
+    emergency_rbc_match = (request.urgency == "emergency" and request.component == Component.RBC
+        and unit.component == Component.RBC and compatible(unit.blood_group, request.blood_group, Component.RBC))
+    if not exact_match and not emergency_rbc_match:
         raise ValidationError("Choose stock with the same requested group and component. Clinical suitability requires staff review.")
     active_matches = request.matches.exclude(status__in=[RequestMatch.Status.DECLINED, RequestMatch.Status.REJECTED, RequestMatch.Status.DAMAGED]).count()
     if active_matches >= request.units_requested:

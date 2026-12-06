@@ -20,6 +20,7 @@ def bank(n, verified=True):
 def unit(b, u, days=10, **kw):
     expiry = date.today() + timedelta(days=days)
     collected = min(date.today(), expiry - timedelta(days=1))
+    kw.setdefault("storage_location", "Test refrigerator shelf")
     return register_unit(b, u, blood_group=kw.pop("g", "O-"), collected_on=collected, expiry_date=expiry, **kw)
 
 

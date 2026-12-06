@@ -11,7 +11,8 @@ S = Status
 ALLOWED = {
     S.COLLECTED: [S.TESTING, S.DISCARDED],
     S.TESTING: [S.AVAILABLE, S.DISCARDED],   # release to stock only after qualified staff confirm testing
-    S.AVAILABLE: [S.RESERVED, S.DISCARDED],
+    S.QUARANTINED: [S.AVAILABLE, S.DISCARDED],
+    S.AVAILABLE: [S.RESERVED, S.DISCARDED, S.QUARANTINED],
     S.RESERVED: [S.AVAILABLE, S.DISPATCHED, S.DISCARDED],
     S.DISPATCHED: [], S.DISCARDED: [],
 }
@@ -32,6 +33,10 @@ def register_unit(bank, user, **fields):
         raise ValidationError("Collection date cannot be in the future.")
     if not 1 <= fields.get("volume_ml", 350) <= 1000:
         raise ValidationError("Volume must be between 1 and 1,000 ml.")
+    location = str(fields.get("storage_location", "")).strip()
+    if not location:
+        raise ValidationError("Enter the unit's storage location.")
+    fields["storage_location"] = location[:100]
     unit = BloodUnit.objects.create(bank=bank, **fields)
     InventoryMovement.objects.create(unit=unit, to_status=unit.status, performed_by=user, note="Collection registered", is_demo=unit.is_demo)
     audit("unit.registered", user, unit)
@@ -53,6 +58,10 @@ def correct_unit(unit_id, bank, user, **fields):
         raise ValidationError("Expiry must be after the collection date.")
     if not 1 <= fields.get("volume_ml", 0) <= 1000:
         raise ValidationError("Volume must be between 1 and 1,000 ml.")
+    location = str(fields.get("storage_location", "")).strip()
+    if not location:
+        raise ValidationError("Enter the unit's storage location.")
+    fields["storage_location"] = location[:100]
     previous = {key: getattr(unit, key) for key in fields}
     for key, value in fields.items():
         setattr(unit, key, value)

@@ -3,8 +3,8 @@
 <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 fw-bold mb-0">Blood inventory</h1>
   <a href="{% url 'inventory:add' %}" class="btn btn-danger">Register donation</a></div>
 {% if not user.is_verified %}<div class="alert alert-warning">Verification pending. You can view inventory but not change it yet.</div>{% endif %}
-<div class="row g-2 mb-4">{% for g, n in stock %}<div class="col-3 col-xl-auto"><div class="bl-card py-2 text-center"><strong>{{ g }}</strong><div class="bl-stat fs-4">{{ n }}</div></div></div>{% endfor %}</div>
-<p class="small text-secondary">Counts show available, unexpired units only.</p>
+<div class="row g-2 mb-2">{% for g, n in stock %}<div class="col-3 col-xl-auto"><div class="bl-card py-2 text-center"><strong>{{ g }}</strong><div class="bl-stat fs-4">{{ n }}</div></div></div>{% endfor %}</div>
+<p class="small text-secondary">Live stock counts show available, unexpired, non-demo units only.</p>{% if demo_stock %}<p class="small"><strong class="text-warning-emphasis">DEMO stock:</strong> {% for g, n in demo_stock %}{{ g }}: {{ n }}{% if not forloop.last %} · {% endif %}{% endfor %}. Not live inventory.</p>{% endif %}
 <form class="row g-2 mb-3" method="get">
   <div class="col-auto"><select name="blood_group" class="form-select"><option value="">All groups</option>{% for g in groups %}<option value="{{ g.value }}">{{ g.label }}</option>{% endfor %}</select></div>
   <div class="col-auto"><select name="component" class="form-select"><option value="">All components</option>{% for c in components %}<option value="{{ c.value }}">{{ c.label }}</option>{% endfor %}</select></div>

@@ -51,7 +51,7 @@ class StockAPI(ScopedAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        qs = BloodUnit.objects.select_related("bank").order_by("pk")
+        qs = BloodUnit.objects.filter(is_demo=False, bank__is_demo=False).select_related("bank").order_by("pk")
         if user.role == "blood_bank": return qs.filter(bank__user=user)
         if user.role == "hospital": return qs.filter(request_match__request__hospital__user=user)
         if user.role == "donor": return qs.filter(donor=user)
@@ -64,7 +64,7 @@ class RequestsAPI(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        qs = BloodRequest.objects.select_related("hospital").order_by("pk")
+        qs = BloodRequest.objects.filter(is_demo=False, hospital__is_demo=False).select_related("hospital").order_by("pk")
         if user.role == "hospital": return qs.filter(hospital__user=user)
         if user.role == "blood_bank": return qs.filter(matches__bank__user=user).distinct()
         if user.role == "donor": return qs.none()

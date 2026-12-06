@@ -1,0 +1,4 @@
+{% extends "dashboard/shell.html" %}{% block main %}
+<h1 class="h3">Emergency contact requests</h1><div class="alert alert-info">You control whether your contact details are shared. Accepting a request does not establish donation eligibility; a blood bank must assess you.</div>
+{% for offer in offers %}<article class="card p-3 mb-3"><strong>{{ offer.request.hospital.name }} requests contact for {{ offer.request.blood_group }} red-cell need.</strong><p>Requested {{ offer.created_at }} · {{ offer.get_status_display }}</p>{% if offer.status == 'pending' %}<form method="post" action="{% url 'smart_matching:respond' offer.pk %}" class="d-flex gap-2">{% csrf_token %}<button class="btn btn-danger" name="decision" value="accept">Accept contact</button><button class="btn btn-outline-secondary" name="decision" value="decline">Decline</button></form>{% endif %}</article>{% empty %}<p>No emergency contact requests.</p>{% endfor %}
+{% endblock %}

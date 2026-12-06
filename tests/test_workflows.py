@@ -42,7 +42,7 @@ class WorkflowTests(TestCase):
 
     def safe_unit(self, user, bank, group="O+", component=Component.RBC, expiry_days=20):
         unit = register_unit(bank, user, blood_group=group, component=component, collected_on=date.today(),
-                             expiry_date=date.today() + timedelta(days=expiry_days))
+                             expiry_date=date.today() + timedelta(days=expiry_days), storage_location="Test shelf")
         transition(unit.pk, bank, Status.TESTING, user)
         record_test(unit.pk, bank, user, "ABO_RH", "passed")
         record_test(unit.pk, bank, user, "TTI", "passed")
@@ -114,7 +114,7 @@ class WorkflowTests(TestCase):
     def test_expired_stock_cannot_be_offered(self):
         owner_user, owner = self.bank("owner")
         unit = register_unit(owner, owner_user, blood_group="A+", component=Component.RBC,
-            collected_on=date.today() - timedelta(days=10), expiry_date=date.today() - timedelta(days=1))
+            collected_on=date.today() - timedelta(days=10), expiry_date=date.today() - timedelta(days=1), storage_location="Test shelf")
         BloodUnit.objects.filter(pk=unit.pk).update(status=Status.AVAILABLE)
         with self.assertRaises(ValidationError):
             create_offer(owner, owner_user, [unit.pk])
@@ -147,7 +147,7 @@ class WorkflowTests(TestCase):
             broadcast_event(event.pk, admin)
 
     def test_seed_demo_covers_modules_with_flagged_idempotent_records(self):
-        call_command("seed_demo", stdout=StringIO())
+        call_command("seed_demo_data", stdout=StringIO())
         units = BloodUnit.objects.filter(is_demo=True).count()
         requests = BloodRequest.objects.filter(is_demo=True).count()
         self.assertGreaterEqual(units, 59)
@@ -157,6 +157,8 @@ class WorkflowTests(TestCase):
         self.assertTrue(DonationAppointment.objects.filter(is_demo=True).exists())
         self.assertTrue(EmergencyEvent.objects.filter(is_demo=True, broadcast_at__isnull=False).exists())
         self.assertTrue(RareDonorRegistry.objects.filter(is_demo=True, verified_at__isnull=False).exists())
-        call_command("seed_demo", stdout=StringIO())
+        from apps.cold_chain.models import TemperatureReading
+        self.assertTrue(TemperatureReading.objects.filter(is_demo=True, is_simulated=True).exists())
+        call_command("seed_demo_data", stdout=StringIO())
         self.assertEqual(BloodUnit.objects.filter(is_demo=True).count(), units)
         self.assertEqual(BloodRequest.objects.filter(is_demo=True).count(), requests)

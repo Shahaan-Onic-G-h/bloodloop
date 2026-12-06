@@ -24,6 +24,7 @@ class Status(models.TextChoices):
     TESTING = "testing", "In testing"
     AVAILABLE = "available", "Available"
     RESERVED = "reserved", "Reserved"
+    QUARANTINED = "quarantined", "Quarantined"
     DISPATCHED = "dispatched", "Dispatched"
     RECEIVED = "received", "Received"
     DAMAGED = "damaged", "Damaged"

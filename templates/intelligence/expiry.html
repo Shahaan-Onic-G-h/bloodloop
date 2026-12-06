@@ -1,0 +1,8 @@
+{% extends "dashboard/shell.html" %}
+{% block main %}
+<h1 class="h3">Expiry risk and FEFO</h1>
+<div class="alert alert-warning">Advisory simulation only. Risk is a planning score (0–100), based on remaining shelf life, first-expiring-first-out position, and observed/predicted segment demand where available. It does not extend expiry or authorize issue.</div>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Unit</th><th>Group / component</th><th>Location</th><th>Expires</th><th>FEFO rank</th><th>Risk</th><th>Basis</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.unit.unit_code }}{% if row.unit.is_demo %} <span class="badge bg-warning">demo</span>{% endif %}</td><td>{{ row.unit.blood_group }} · {{ row.unit.get_component_display }}</td><td>{{ row.unit.storage_location|default:"Unassigned" }}</td><td>{{ row.unit.expiry_date }} ({{ row.days_left }} days)</td><td>{{ row.fefo_position }} / {{ row.fefo_total }}</td><td><span class="badge {% if row.risk >= 70 %}bg-danger{% elif row.risk >= 40 %}bg-warning text-dark{% else %}bg-success{% endif %}">{{ row.risk }}/100</span></td><td>{{ row.demand_source }} — {{ row.evidence }}</td></tr>{% empty %}<tr><td colspan="7">No available, unexpired inventory units.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

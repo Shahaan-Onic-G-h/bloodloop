@@ -37,11 +37,15 @@ def inventory_list(request):
     for key in ("blood_group", "component", "status"):
         if request.GET.get(key):
             units = units.filter(**{key: request.GET[key]})
-    stock = {r["blood_group"]: r["n"] for r in bank.units.filter(status=Status.AVAILABLE, expiry_date__gte=date.today())
+    stock = {r["blood_group"]: r["n"] for r in bank.units.filter(is_demo=False, status=Status.AVAILABLE, expiry_date__gte=date.today())
              .values("blood_group").annotate(n=Count("id"))}
+    demo_stock = {r["blood_group"]: r["n"] for r in bank.units.filter(is_demo=True, status=Status.AVAILABLE, expiry_date__gte=date.today())
+                  .values("blood_group").annotate(n=Count("id"))}
     rows = [(u, next_statuses(u)) for u in units.order_by("expiry_date")[:200]]
     return render(request, "inventory/list.html", _shell(request, bank=bank, rows=rows, today=date.today(),
-                  stock=[(g.value, stock.get(g.value, 0)) for g in BloodGroup], groups=BloodGroup, components=Component, statuses=Status))
+                  stock=[(g.value, stock.get(g.value, 0)) for g in BloodGroup],
+                  demo_stock=[(g.value, demo_stock.get(g.value, 0)) for g in BloodGroup if demo_stock.get(g.value, 0)],
+                  groups=BloodGroup, components=Component, statuses=Status))
 
 
 @role_required("blood_bank")
@@ -129,7 +133,7 @@ def find_blood(request):
     group, comp, city = request.GET.get("group", ""), request.GET.get("component", ""), request.GET.get("city", "").strip()
     results = None
     if group in BloodGroup.values:
-        qs = BloodUnit.objects.filter(status=Status.AVAILABLE, expiry_date__gte=date.today(), blood_group=group, bank__user__is_verified=True)
+        qs = BloodUnit.objects.filter(is_demo=False, bank__is_demo=False, status=Status.AVAILABLE, expiry_date__gte=date.today(), blood_group=group, bank__user__is_verified=True)
         if comp in Component.values:
             qs = qs.filter(component=comp)
         if city:

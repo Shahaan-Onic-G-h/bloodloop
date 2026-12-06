@@ -43,23 +43,28 @@ def _rows(user, report):
     if role == "hospital":
         hospital = Hospital.objects.get(user=user)
     if report == "stock":
-        qs = BloodUnit.objects.filter(bank=bank) if role == "blood_bank" else BloodUnit.objects.filter(bank__user__is_verified=True) if role == "admin" else BloodUnit.objects.filter(request_match__request__hospital=hospital)
+        qs = BloodUnit.objects.filter(is_demo=False, bank__is_demo=False)
+        qs = qs.filter(bank=bank) if role == "blood_bank" else qs.filter(bank__user__is_verified=True) if role == "admin" else qs.filter(request_match__request__hospital=hospital, request_match__request__is_demo=False)
         return [[u.unit_code, u.blood_group, u.get_component_display(), u.get_status_display(), u.expiry_date.isoformat(), u.bank.name] for u in qs.select_related("bank").order_by("expiry_date")]
     if report == "requests":
-        qs = BloodRequest.objects.filter(hospital=hospital) if role == "hospital" else BloodRequest.objects.filter(matches__bank=bank).distinct() if role == "blood_bank" else BloodRequest.objects.all()
+        qs = BloodRequest.objects.filter(is_demo=False, hospital__is_demo=False)
+        qs = qs.filter(hospital=hospital) if role == "hospital" else qs.filter(matches__bank=bank).distinct() if role == "blood_bank" else qs
         return [[r.pk, r.blood_group, r.component, r.units_requested, r.get_status_display(), r.needed_by.isoformat(), r.hospital.name] for r in qs.select_related("hospital").order_by("-created_at")]
     if report == "donations":
-        qs = BloodUnit.objects.filter(bank=bank) if role == "blood_bank" else BloodUnit.objects.all()
+        qs = BloodUnit.objects.filter(is_demo=False, bank__is_demo=False)
+        if role == "blood_bank": qs = qs.filter(bank=bank)
         return [[u.unit_code, u.collected_on.isoformat(), u.blood_group, u.get_component_display(), u.bank.name] for u in qs.select_related("bank").order_by("-collected_on")]
     if report == "expiry":
         today = timezone.localdate()
-        qs = BloodUnit.objects.filter(expiry_date__gte=today, expiry_date__lte=today + timedelta(days=30))
+        qs = BloodUnit.objects.filter(is_demo=False, bank__is_demo=False, expiry_date__gte=today, expiry_date__lte=today + timedelta(days=30))
         if role == "blood_bank": qs = qs.filter(bank=bank)
         elif role == "hospital": qs = qs.filter(request_match__request__hospital=hospital)
         else: qs = qs.filter(bank__user__is_verified=True)
         return [[u.unit_code, u.blood_group, u.get_component_display(), u.expiry_date.isoformat(), u.bank.name] for u in qs.select_related("bank").order_by("expiry_date")]
     if report == "exchanges":
-        qs = ExchangeRequest.objects.filter(offer__bank=bank) | ExchangeRequest.objects.filter(requester_bank=bank) if role == "blood_bank" else ExchangeRequest.objects.all()
+        if role == "hospital": return []
+        qs = ExchangeRequest.objects.filter(is_demo=False, offer__is_demo=False, requester_bank__is_demo=False)
+        if role == "blood_bank": qs = qs.filter(offer__bank=bank) | qs.filter(requester_bank=bank)
         return [[x.pk, x.offer.bank.name, x.requester_bank.name, x.get_status_display(), x.created_at.isoformat()] for x in qs.select_related("offer__bank", "requester_bank").order_by("-created_at")]
     return []
 

@@ -21,6 +21,8 @@ from apps.inventory.services import record_test, register_unit, transition
 from apps.tracking.models import BloodDispatch
 from apps.tracking.services import confirm_receipt
 from apps.tracking.services import record_journey_event
+from apps.cold_chain.models import TemperatureReading
+from apps.cold_chain.services import record_simulated_reading
 
 
 class Command(BaseCommand):
@@ -38,7 +40,7 @@ class Command(BaseCommand):
     def make_unit(self, bank, staff, group, component, donor=None, expiry_days=28):
         unit = register_unit(bank, staff, donor=donor, blood_group=group, component=component,
             collected_on=date.today() - timedelta(days=2), expiry_date=date.today() + timedelta(days=expiry_days),
-            is_demo=True)
+            storage_location="DEMO refrigerator shelf", is_demo=True)
         transition(unit.pk, bank, Status.TESTING, staff, "Demo testing stage")
         record_test(unit.pk, bank, staff, "ABO_RH", "passed", "Demo record")
         record_test(unit.pk, bank, staff, "TTI", "passed", "Demo record")
@@ -79,6 +81,11 @@ class Command(BaseCommand):
                 self.make_unit(bank, staff, "A+", Component.WHOLE, donor=donor, expiry_days=30)
         bank1_user, bank1 = banks[0]
         bank2_user, bank2 = banks[1]
+
+        for staff, bank in banks:
+            if not TemperatureReading.objects.filter(bank=bank, is_demo=True).exists():
+                record_simulated_reading(bank, staff, Component.RBC, "4.0", is_demo=True)
+                record_simulated_reading(bank, staff, Component.PLATELETS, "22.0", is_demo=True)
 
         # Give each group twelve weeks of explicitly flagged history for the forecast demo.
         if not BloodRequest.objects.filter(hospital=hospital, is_demo=True).exists():

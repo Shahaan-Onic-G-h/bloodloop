@@ -6,6 +6,7 @@ from django.shortcuts import render
 from django.utils.dateparse import parse_date
 from apps.accounts.views import SIDEBAR
 from .models import AuditLog
+from .services import verify_chain
 
 
 def _logs(request):
@@ -27,8 +28,8 @@ def audit_view(request):
     if request.GET.get("export") == "csv":
         response = HttpResponse(content_type="text/csv")
         response["Content-Disposition"] = 'attachment; filename="bloodloop-audit.csv"'
-        writer = csv.writer(response); writer.writerow(["timestamp", "user", "action", "object", "object_id", "ip", "details"])
+        writer = csv.writer(response); writer.writerow(["timestamp", "user", "action", "object", "object_id", "ip", "details", "previous_hash", "entry_hash"])
         for row in _logs(request).iterator():
-            writer.writerow([row.created_at.isoformat(), row.user.get_username() if row.user else "", row.action, row.object_type, row.object_id, row.ip_address or "", row.details])
+            writer.writerow([row.created_at.isoformat(), row.user.get_username() if row.user else "", row.action, row.object_type, row.object_id, row.ip_address or "", row.details, row.previous_hash, row.entry_hash])
         return response
-    return render(request, "audit/list.html", {"role": "admin", "sidebar": SIDEBAR["admin"], "rows": _logs(request)[:500], "filters": request.GET})
+    return render(request, "audit/list.html", {"role": "admin", "sidebar": SIDEBAR["admin"], "rows": _logs(request)[:500], "filters": request.GET, "chain_check": verify_chain()})

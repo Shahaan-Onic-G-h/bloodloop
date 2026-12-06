@@ -39,10 +39,10 @@ def radar(request):
         radius = min(500, max(1, float(request.GET.get("radius", "100"))))
     except ValueError:
         radius = 100
-    banks = BloodBank.objects.filter(user__is_verified=True, user__is_active=True).select_related("user")
+    banks = BloodBank.objects.filter(is_demo=False, user__is_demo=False, user__is_verified=True, user__is_active=True).select_related("user")
     markers = []
     for bank in banks:
-        stock = bank.units.filter(status=Status.AVAILABLE, expiry_date__gte=date.today())
+        stock = bank.units.filter(is_demo=False, status=Status.AVAILABLE, expiry_date__gte=date.today())
         if group: stock = stock.filter(blood_group=group)
         if component: stock = stock.filter(component=component)
         count = stock.count()
@@ -79,8 +79,8 @@ def ask_bank(request, bank_id):
 
 @role_required("admin", "blood_bank")
 def disaster_dashboard(request):
-    events = EmergencyEvent.objects.order_by("-created_at")
-    stock = BloodUnit.objects.filter(bank__user__is_verified=True, status=Status.AVAILABLE).values("bank__city", "blood_group", "component").annotate(units=Count("id")).order_by("bank__city", "blood_group")
+    events = EmergencyEvent.objects.filter(is_demo=False).order_by("-created_at")
+    stock = BloodUnit.objects.filter(is_demo=False, bank__is_demo=False, bank__user__is_demo=False, bank__user__is_verified=True, status=Status.AVAILABLE).values("bank__city", "blood_group", "component").annotate(units=Count("id")).order_by("bank__city", "blood_group")
     return render(request, "emergency/disaster.html", {"role": request.user.role, "sidebar": SIDEBAR[request.user.role], "events": events, "stock": stock, "event_types": EmergencyEvent.EventType})
 
 
@@ -108,10 +108,10 @@ def broadcast(request, event_id):
 
 @role_required("admin")
 def regional_map(request):
-    banks = BloodBank.objects.filter(user__is_verified=True, user__is_active=True).select_related("user")
+    banks = BloodBank.objects.filter(is_demo=False, user__is_demo=False, user__is_verified=True, user__is_active=True).select_related("user")
     markers = []
     for bank in banks:
-        stock = list(bank.units.filter(status=Status.AVAILABLE).values("blood_group", "component").annotate(units=Count("id")))
+        stock = list(bank.units.filter(is_demo=False, status=Status.AVAILABLE).values("blood_group", "component").annotate(units=Count("id")))
         markers.append({"name": bank.name, "city": bank.city, "lat": float(bank.latitude) if bank.latitude else None,
             "lon": float(bank.longitude) if bank.longitude else None, "stock": stock})
     return render(request, "emergency/regional.html", {"role": "admin", "sidebar": SIDEBAR["admin"], "markers_json": json.dumps(markers)})

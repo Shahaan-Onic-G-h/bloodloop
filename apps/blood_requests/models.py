@@ -38,9 +38,10 @@ class RequestMatch(models.Model):
         RECEIVED = "received", "Received"
         DAMAGED = "damaged", "Damaged"
         REJECTED = "rejected", "Rejected"
+        CANCELLED = "cancelled", "Cancelled"
 
     request = models.ForeignKey(BloodRequest, on_delete=models.CASCADE, related_name="matches")
-    unit = models.OneToOneField("inventory.BloodUnit", on_delete=models.PROTECT, related_name="request_match")
+    unit = models.ForeignKey("inventory.BloodUnit", on_delete=models.PROTECT, related_name="request_match")
     bank = models.ForeignKey("bloodbanks.BloodBank", on_delete=models.PROTECT, related_name="matches")
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.RESERVED)
     created_at = models.DateTimeField(auto_now_add=True)

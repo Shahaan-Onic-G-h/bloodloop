@@ -16,7 +16,8 @@ def create_offer(bank, user, unit_ids, note=""):
     units = list(bank.units.select_for_update().filter(pk__in=set(unit_ids)).order_by("pk"))
     if not units or len(units) != len(set(unit_ids)):
         raise ValidationError("Select units owned by this bank.")
-    if any(unit.status != Status.AVAILABLE or unit.expiry_date < date.today() or hasattr(unit, "request_match") for unit in units):
+    if any(unit.status != Status.AVAILABLE or unit.expiry_date < date.today() or
+           unit.request_match.exclude(status__in=["declined", "rejected", "damaged", "cancelled"]).exists() for unit in units):
         raise ValidationError("Only unreserved, available, unexpired units may be offered.")
     is_demo = any(unit.is_demo for unit in units)
     offer = ExchangeOffer.objects.create(bank=bank, note=note[:255], is_demo=is_demo)

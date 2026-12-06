@@ -1,7 +1,8 @@
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 
-from apps.inventory.choices import Status
+from apps.inventory.choices import BloodGroup, Component, Status
 from apps.inventory.models import InventoryMovement
 from .models import BloodRequest, RequestMatch
 from apps.audit.services import audit
@@ -12,9 +13,69 @@ from apps.notifications.services import notify
 def create_blood_request(hospital, user, **fields):
     if user.role != "hospital" or not user.is_verified or user.hospital.pk != hospital.pk:
         raise ValidationError("Only verified staff may create requests for their hospital.")
+    _validate_request_fields(fields)
     request = BloodRequest.objects.create(hospital=hospital, **fields)
     audit("request.created", user, request)
     return request
+
+
+def _validate_request_fields(fields):
+    if fields.get("blood_group") not in BloodGroup.values or fields.get("component") not in Component.values:
+        raise ValidationError("Choose a valid blood group and component.")
+    try:
+        units_requested = int(fields.get("units_requested", 0))
+    except (TypeError, ValueError):
+        units_requested = 0
+    if not 1 <= units_requested <= 100:
+        raise ValidationError("Request between 1 and 100 units.")
+    historic_demo = bool(fields.get("is_demo") and fields.get("created_at") and fields["created_at"] <= timezone.now())
+    if fields.get("needed_by") is None or (fields["needed_by"] <= timezone.now() and not historic_demo):
+        raise ValidationError("Needed-by time must be in the future.")
+    if fields.get("urgency", "routine") not in ("routine", "urgent", "emergency"):
+        raise ValidationError("Choose a valid urgency.")
+    if len(fields.get("notes", "")) > 500:
+        raise ValidationError("Notes must be 500 characters or fewer.")
+
+
+@transaction.atomic
+def update_blood_request(request_id, hospital, user, **fields):
+    obj = BloodRequest.objects.select_for_update().get(pk=request_id, hospital=hospital)
+    if user.role != "hospital" or not user.is_verified or user.hospital.pk != hospital.pk:
+        raise ValidationError("Only verified staff may edit requests for their hospital.")
+    if obj.status != BloodRequest.Status.OPEN or obj.matches.exists():
+        raise ValidationError("A request can only be edited while open and unmatched.")
+    _validate_request_fields(fields)
+    for key, value in fields.items():
+        setattr(obj, key, value)
+    obj.save(update_fields=[*fields.keys(), "updated_at"])
+    audit("request.updated", user, obj)
+    return obj
+
+
+@transaction.atomic
+def cancel_blood_request(request_id, hospital, user):
+    obj = BloodRequest.objects.select_for_update().get(pk=request_id, hospital=hospital)
+    if user.role != "hospital" or not user.is_verified or user.hospital.pk != hospital.pk:
+        raise ValidationError("Only verified staff may cancel requests for their hospital.")
+    if obj.status not in (BloodRequest.Status.OPEN, BloodRequest.Status.PARTIAL, BloodRequest.Status.APPROVED):
+        raise ValidationError("This request can no longer be cancelled.")
+    matches = list(obj.matches.select_for_update().select_related("unit").order_by("unit_id"))
+    if any(m.status in (RequestMatch.Status.DISPATCHED, RequestMatch.Status.RECEIVED) for m in matches):
+        raise ValidationError("A request with dispatched or received units cannot be cancelled.")
+    for match in matches:
+        if match.status in (RequestMatch.Status.RESERVED, RequestMatch.Status.APPROVED):
+            unit = match.unit.__class__.objects.select_for_update().get(pk=match.unit_id)
+            if unit.status == Status.RESERVED:
+                unit.status = Status.AVAILABLE
+                unit.save(update_fields=["status", "updated_at"])
+                InventoryMovement.objects.create(unit=unit, from_status=Status.RESERVED, to_status=Status.AVAILABLE,
+                    performed_by=user, note=f"Request {obj.pk} cancelled", is_demo=unit.is_demo or obj.is_demo)
+            match.status = RequestMatch.Status.CANCELLED
+            match.save(update_fields=["status", "updated_at"])
+    obj.status = BloodRequest.Status.CANCELLED
+    obj.save(update_fields=["status", "updated_at"])
+    audit("request.cancelled", user, obj)
+    return obj
 
 
 @transaction.atomic
@@ -26,6 +87,9 @@ def reserve_unit(request_id, unit_id, bank, user):
         raise ValidationError("Only verified staff of this bank may reserve units.")
     if unit.status != Status.AVAILABLE or unit.expiry_date < date.today():
         raise ValidationError("Only available, unexpired units can be reserved.")
+    if unit.request_match.exclude(status__in=[RequestMatch.Status.DECLINED, RequestMatch.Status.REJECTED,
+            RequestMatch.Status.DAMAGED, RequestMatch.Status.CANCELLED]).exists():
+        raise ValidationError("This unit already has an active request match.")
     if unit.blood_group != request.blood_group or unit.component != request.component:
         raise ValidationError("Choose stock with the same requested group and component. Clinical suitability requires staff review.")
     active_matches = request.matches.exclude(status__in=[RequestMatch.Status.DECLINED, RequestMatch.Status.REJECTED, RequestMatch.Status.DAMAGED]).count()
@@ -104,6 +168,8 @@ def dispatch_match(match_id, bank, user, vehicle="", courier="", tracking_refere
 
 def refresh_request_status(request):
     request = BloodRequest.objects.select_for_update().get(pk=request.pk)
+    if request.status == BloodRequest.Status.CANCELLED:
+        return
     matches = request.matches.all()
     received = matches.filter(status=RequestMatch.Status.RECEIVED).count()
     active = matches.exclude(status__in=[RequestMatch.Status.DECLINED, RequestMatch.Status.REJECTED, RequestMatch.Status.DAMAGED]).count()

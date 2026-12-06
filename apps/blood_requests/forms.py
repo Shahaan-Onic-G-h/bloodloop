@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 from apps.inventory.choices import BloodGroup, Component
 from .models import BloodRequest
 
@@ -22,4 +23,10 @@ class BloodRequestForm(forms.ModelForm):
         value = self.cleaned_data["units_requested"]
         if not 1 <= value <= 100:
             raise forms.ValidationError("Request between 1 and 100 units.")
+        return value
+
+    def clean_needed_by(self):
+        value = self.cleaned_data["needed_by"]
+        if value <= timezone.now():
+            raise forms.ValidationError("Needed-by time must be in the future.")
         return value

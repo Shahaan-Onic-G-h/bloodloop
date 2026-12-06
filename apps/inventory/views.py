@@ -12,7 +12,7 @@ from apps.bloodbanks.models import BloodBank
 from .choices import BloodGroup, Component, Status
 from .forms import BankProfileForm, UnitForm
 from .models import BloodTest, BloodUnit
-from .services import REQUIRED_TESTS, next_statuses, record_test, register_unit, transition
+from .services import REQUIRED_TESTS, correct_unit, next_statuses, record_test, register_unit, transition
 
 
 def _shell(request, **extra):
@@ -54,6 +54,28 @@ def add_unit(request):
         messages.success(request, f"Unit {unit.unit_code} registered. Next step: send it to testing.")
         return redirect("inventory:list")
     return render(request, "inventory/form.html", _shell(request, form=form, title="Register a donation"))
+
+
+@role_required("blood_bank")
+def edit_unit(request, pk):
+    bank = _verified_bank(request)
+    unit = BloodUnit.objects.filter(pk=pk, bank=bank).first()
+    if unit is None:
+        raise PermissionDenied
+    form = UnitForm(request.POST or None, instance=unit)
+    form.fields["donor_email"].required = False
+    if unit.donor_id:
+        form.fields["donor_email"].initial = unit.donor.email
+    if request.method == "POST" and form.is_valid():
+        try:
+            data = {k: v for k, v in form.cleaned_data.items() if k not in ("donor_email", "donor")}
+            data["donor"] = form.donor
+            correct_unit(unit.pk, bank, request.user, correction_reason=request.POST.get("correction_reason", ""), **data)
+            messages.success(request, f"Unit {unit.unit_code} corrected and audited.")
+            return redirect("inventory:list")
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0])
+    return render(request, "inventory/form.html", _shell(request, form=form, title=f"Correct unit {unit.unit_code}", correction=True))
 
 
 @role_required("blood_bank")

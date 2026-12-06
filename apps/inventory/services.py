@@ -26,9 +26,41 @@ def next_statuses(unit):
 def register_unit(bank, user, **fields):
     if user.role != "blood_bank" or user.bank.pk != bank.pk or not user.is_verified:
         raise ValidationError("Only verified staff of this bank may register donations.")
+    if not fields.get("expiry_date") or not fields.get("collected_on") or fields["expiry_date"] <= fields["collected_on"]:
+        raise ValidationError("Expiry must be after the collection date.")
+    if fields["collected_on"] > date.today():
+        raise ValidationError("Collection date cannot be in the future.")
+    if not 1 <= fields.get("volume_ml", 350) <= 1000:
+        raise ValidationError("Volume must be between 1 and 1,000 ml.")
     unit = BloodUnit.objects.create(bank=bank, **fields)
     InventoryMovement.objects.create(unit=unit, to_status=unit.status, performed_by=user, note="Collection registered", is_demo=unit.is_demo)
     audit("unit.registered", user, unit)
+    return unit
+
+
+@transaction.atomic
+def correct_unit(unit_id, bank, user, **fields):
+    """Allow audited metadata corrections before safety tests or release."""
+    unit = BloodUnit.objects.select_for_update().get(pk=unit_id, bank=bank)
+    if user.role != "blood_bank" or user.bank.pk != bank.pk or not user.is_verified:
+        raise ValidationError("Only verified staff of this bank may edit unit records.")
+    if unit.status not in (S.COLLECTED, S.TESTING) or unit.tests.exists():
+        raise ValidationError("Unit details are locked after testing begins; record a correction through an administrator.")
+    reason = str(fields.pop("correction_reason", "")).strip()
+    if not reason:
+        raise ValidationError("Enter a reason for this correction.")
+    if not fields.get("expiry_date") or not fields.get("collected_on") or fields["expiry_date"] <= fields["collected_on"]:
+        raise ValidationError("Expiry must be after the collection date.")
+    if not 1 <= fields.get("volume_ml", 0) <= 1000:
+        raise ValidationError("Volume must be between 1 and 1,000 ml.")
+    previous = {key: getattr(unit, key) for key in fields}
+    for key, value in fields.items():
+        setattr(unit, key, value)
+    unit.save(update_fields=[*fields.keys(), "updated_at"])
+    InventoryMovement.objects.create(unit=unit, from_status=unit.status, to_status=unit.status,
+        performed_by=user, note=f"Record corrected: {reason}"[:255], is_demo=unit.is_demo)
+    audit("unit.corrected", user, unit, details={"before": {k: str(v) for k, v in previous.items()},
+        "after": {k: str(getattr(unit, k)) for k in fields}, "reason": reason[:255]})
     return unit
 
 

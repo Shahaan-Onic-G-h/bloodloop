@@ -7,7 +7,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.bloodbanks.models import BloodBank
 from apps.blood_requests.models import BloodRequest
-from apps.blood_requests.services import approve_match, create_blood_request, dispatch_match, reserve_unit
+from apps.blood_requests.services import approve_match, cancel_blood_request, create_blood_request, dispatch_match, reserve_unit
 from apps.blood_exchange.services import approve_exchange, create_offer, request_exchange
 from apps.donations.services import book_appointment, decide_appointment
 from apps.donors.models import DonorProfile
@@ -74,6 +74,30 @@ class WorkflowTests(TestCase):
             units_requested=1, needed_by=timezone.now() + timedelta(hours=2))
         with self.assertRaises(BloodUnit.DoesNotExist):
             reserve_unit(request.pk, unit.pk, other, other_user)
+
+    def test_cancelling_request_releases_reserved_stock_and_is_audited(self):
+        bank_user, bank = self.bank("bank_a")
+        hospital_user, hospital = self.hospital("hospital_a")
+        unit = self.safe_unit(bank_user, bank)
+        request = create_blood_request(hospital, hospital_user, blood_group="O+", component=Component.RBC,
+            units_requested=1, needed_by=timezone.now() + timedelta(hours=2))
+        match = reserve_unit(request.pk, unit.pk, bank, bank_user)
+        cancelled = cancel_blood_request(request.pk, hospital, hospital_user)
+        unit.refresh_from_db(); match.refresh_from_db()
+        self.assertEqual(cancelled.status, BloodRequest.Status.CANCELLED)
+        self.assertEqual(unit.status, Status.AVAILABLE)
+        self.assertEqual(match.status, "cancelled")
+        replacement = create_blood_request(hospital, hospital_user, blood_group="O+", component=Component.RBC,
+            units_requested=1, needed_by=timezone.now() + timedelta(hours=3))
+        renewed_match = reserve_unit(replacement.pk, unit.pk, bank, bank_user)
+        self.assertEqual(renewed_match.status, "reserved")
+
+    def test_request_service_rejects_past_needed_by(self):
+        _, hospital = self.hospital("hospital_a")
+        user = hospital.user
+        with self.assertRaises(ValidationError):
+            create_blood_request(hospital, user, blood_group="O+", component=Component.RBC,
+                units_requested=1, needed_by=timezone.now() - timedelta(minutes=1))
 
     def test_exchange_approval_transfers_owner_and_records_both_banks(self):
         owner_user, owner = self.bank("owner")

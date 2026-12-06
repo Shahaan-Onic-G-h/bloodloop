@@ -17,6 +17,7 @@ class BloodUnit(models.Model):
     blood_group = models.CharField(max_length=3, choices=BloodGroup.choices)
     component = models.CharField(max_length=20, choices=Component.choices, default=Component.WHOLE)
     volume_ml = models.PositiveIntegerField(default=350)
+    storage_location = models.CharField(max_length=100, blank=True, default="")
     collected_on = models.DateField()
     expiry_date = models.DateField(db_index=True)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.COLLECTED)

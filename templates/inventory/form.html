@@ -5,6 +5,7 @@
   {{ form.non_field_errors }}
   {% for f in form %}<div class="mb-3"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label> {{ f }}
     {% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
+  {% if correction %}<div class="mb-3"><label class="form-label" for="id_correction_reason">Correction reason</label><input id="id_correction_reason" name="correction_reason" class="form-control" required maxlength="255"></div>{% endif %}
   <button class="btn btn-danger">Save</button>
 </form>
 {% endblock %}

@@ -7,7 +7,7 @@ from django.urls import reverse
 from apps.accounts.models import User
 from apps.bloodbanks.models import BloodBank
 from apps.inventory.models import BloodUnit
-from apps.inventory.services import record_test, register_unit, transition
+from apps.inventory.services import correct_unit, record_test, register_unit, transition
 
 PW = "Str0ng-Passw0rd!"
 
@@ -18,10 +18,29 @@ def bank(n, verified=True):
 
 
 def unit(b, u, days=10, **kw):
-    return register_unit(b, u, blood_group=kw.pop("g", "O-"), collected_on=date.today(), expiry_date=date.today() + timedelta(days=days), **kw)
+    expiry = date.today() + timedelta(days=days)
+    collected = min(date.today(), expiry - timedelta(days=1))
+    return register_unit(b, u, blood_group=kw.pop("g", "O-"), collected_on=collected, expiry_date=expiry, **kw)
 
 
 class InventoryTests(TestCase):
+    def test_unit_record_correction_is_audited_before_testing(self):
+        u, b = bank("b1"); x = unit(b, u)
+        corrected = correct_unit(x.pk, b, u, correction_reason="Storage shelf entered incorrectly",
+            blood_group=x.blood_group, component=x.component, volume_ml=x.volume_ml,
+            collected_on=x.collected_on, expiry_date=x.expiry_date, storage_location="Cold room A / shelf 2", donor=x.donor)
+        self.assertEqual(corrected.storage_location, "Cold room A / shelf 2")
+        self.assertTrue(corrected.movements.filter(note__startswith="Record corrected:").exists())
+
+    def test_unit_record_correction_is_locked_after_safety_testing(self):
+        u, b = bank("b1"); x = unit(b, u)
+        transition(x.pk, b, "testing", u)
+        record_test(x.pk, b, u, "ABO_RH", "passed")
+        with self.assertRaises(ValidationError):
+            correct_unit(x.pk, b, u, correction_reason="Attempted correction", blood_group="A+",
+                component=x.component, volume_ml=x.volume_ml, collected_on=x.collected_on,
+                expiry_date=x.expiry_date, storage_location="Room 1", donor=x.donor)
+
     def test_lifecycle_and_audit_trail(self):
         u, b = bank("b1"); x = unit(b, u)
         transition(x.pk, b, "testing", u)

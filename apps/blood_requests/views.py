@@ -9,7 +9,7 @@ from apps.hospitals.models import Hospital
 from apps.inventory.choices import Status
 from .forms import BloodRequestForm
 from .models import BloodRequest, RequestMatch
-from .services import approve_match, create_blood_request, decline_match, reserve_unit
+from .services import approve_match, cancel_blood_request, create_blood_request, decline_match, reserve_unit, update_blood_request
 
 
 def _hospital(request):
@@ -34,6 +34,36 @@ def create_request(request):
         messages.success(request, "Blood request submitted to the network. Staff review all matches for clinical suitability.")
         return redirect("blood_requests:history")
     return render(request, "inventory/form.html", {"role": "hospital", "sidebar": SIDEBAR["hospital"], "form": form, "title": "Create blood request"})
+
+
+@role_required("hospital")
+def edit_request(request, request_id):
+    hospital = _hospital(request)
+    obj = get_object_or_404(BloodRequest, pk=request_id, hospital=hospital)
+    if obj.status != BloodRequest.Status.OPEN or obj.matches.exists():
+        messages.error(request, "Only open unmatched requests can be edited.")
+        return redirect("blood_requests:history")
+    form = BloodRequestForm(request.POST or None, instance=obj)
+    if request.method == "POST" and form.is_valid():
+        try:
+            update_blood_request(obj.pk, hospital, request.user, **form.cleaned_data)
+            messages.success(request, "Blood request updated.")
+            return redirect("blood_requests:history")
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0])
+    return render(request, "inventory/form.html", {"role": "hospital", "sidebar": SIDEBAR["hospital"], "form": form, "title": "Edit blood request"})
+
+
+@role_required("hospital")
+@require_POST
+def cancel_request(request, request_id):
+    hospital = _hospital(request)
+    try:
+        cancel_blood_request(request_id, hospital, request.user)
+        messages.success(request, "Request cancelled. Any reserved units were returned to available inventory.")
+    except (ValidationError, BloodRequest.DoesNotExist) as exc:
+        messages.error(request, exc.messages[0] if isinstance(exc, ValidationError) else "Request not found.")
+    return redirect("blood_requests:history")
 
 
 @role_required("hospital")

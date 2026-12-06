@@ -15,7 +15,22 @@ class AccessTests(TestCase):
             username="d1", first_name="A", last_name="B", email="d1@x.org", phone="1", role="donor",
             password1=PW, password2=PW))
         self.assertRedirects(r, reverse("accounts:dashboard"), fetch_redirect_response=False)
-        self.assertTrue(User.objects.get(username="d1").is_verified)
+        donor = User.objects.get(username="d1")
+        self.assertTrue(donor.is_verified)
+        self.assertTrue(hasattr(donor, "donor_profile"))
+
+    def test_django_superuser_receives_system_admin_role(self):
+        user = User.objects.create_superuser(username="root", email="root@x.org", password=PW)
+        self.assertEqual(user.role, User.Role.ADMIN)
+        self.assertTrue(user.is_verified)
+        self.client.login(username="root", password=PW)
+        self.assertEqual(self.client.get(reverse("accounts:admin")).status_code, 200)
+
+    def test_logout_requires_post_and_ends_session(self):
+        self.make("donor")
+        self.client.login(username="donor", password=PW)
+        self.client.post(reverse("accounts:logout"))
+        self.assertEqual(self.client.get(reverse("accounts:donor")).status_code, 302)
 
     def test_hospital_needs_verification_and_cannot_self_register_as_admin(self):
         base = dict(username="h1", email="h1@x.org", password1=PW, password2=PW, organisation="City Hospital")

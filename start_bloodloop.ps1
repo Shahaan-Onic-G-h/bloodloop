@@ -63,6 +63,17 @@ foreach ($venv in @('.venv', 'venv')) {
 if ($LASTEXITCODE -ne 0) { throw 'Python dependencies are missing. Install them with: python -m pip install -r requirements.txt' }
 & $python manage.py check --database default
 if ($LASTEXITCODE -ne 0) { throw 'Django database connectivity/system check failed.' }
+
+# Existing Phase 1 installs used Django's built-in auth.User. Apply the custom
+# user table's initial migration under the old setting first so migration
+# history stays consistent, then normal migrations import the existing admin.
+$legacyAuthState = & $python manage.py shell -c "from django.db import connection; tables=set(connection.introspection.table_names()); print('bridge' if 'auth_user' in tables and 'users' not in tables else 'ready')"
+if ($LASTEXITCODE -ne 0) { throw 'Could not inspect the existing database user schema.' }
+if ($legacyAuthState -contains 'bridge') {
+    Write-Host 'Bridging the existing Django administrator to BLOODLOOP roles.'
+    & $python manage.py migrate accounts 0001 --settings=config.legacy_auth_settings --noinput --skip-checks
+    if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the BLOODLOOP user table for the existing database.' }
+}
 & $python manage.py migrate
 if ($LASTEXITCODE -ne 0) { throw 'Django migrations failed.' }
 

@@ -1,6 +1,6 @@
 # BLOODLOOP
 
-BLOODLOOP is a Django and MySQL project for blood bank coordination. This repository currently contains the Phase 1 local-development foundation: a public landing page and Django's built-in admin. The donor, hospital, inventory, dispatch, forecasting, and emergency workflows shown or described in project materials are planned features, not working workflows in this release. The homepage's network counters are illustrative; it is not connected to live inventory.
+BLOODLOOP is a Django and MySQL project for blood bank coordination. The current local build includes account registration and login, four role-specific dashboards, role-based route protection, institution verification, existing coordination modules, and Django admin. Workflows described as advanced intelligence remain incomplete or simulated and must not be treated as clinical functionality. The homepage's network counts are illustrative; they are not connected to live inventory.
 
 ## Download and install on Windows
 
@@ -65,7 +65,7 @@ From the project root, run:
 .\run_windows.bat
 ```
 
-On first use, the batch file uses an existing `.venv` or `venv` Python environment if present. If neither exists, it creates `.venv`. It installs the Python packages, then runs the startup script. The startup script validates Docker Compose, starts MySQL, waits for MySQL health, checks root authentication, checks Django's application-user database connection, applies migrations, and starts the development server.
+On first use, the batch file uses an existing `.venv` or `venv` Python environment if present. If neither exists, it creates `.venv`. It installs the Python packages, then runs the startup script. The startup script validates Docker Compose, starts MySQL, waits for MySQL health, checks root authentication, checks Django's application-user database connection, applies migrations, and starts the development server. If it detects a database created by the earlier Phase 1 `auth.User` setup, it runs a one-time migration bridge that preserves the existing superuser and password hash while assigning the BLOODLOOP administrator role.
 
 Keep this terminal open while using the website. Open:
 
@@ -88,11 +88,11 @@ If you already have a `venv` folder instead of `.venv`, use:
 .\venv\Scripts\python.exe manage.py createsuperuser
 ```
 
-Follow Django's prompts for a username, email address, and password. Then sign in at <http://127.0.0.1:8000/admin/>. This is Django's built-in admin; the current Phase 1 release has no BLOODLOOP inventory or donor records registered there.
+Follow Django's prompts for a username, email address, and password. Superusers automatically receive the BLOODLOOP System Administrator role and can use the admin dashboard and Django admin at <http://127.0.0.1:8000/admin/>. The other self-registration roles are donor, hospital staff, and blood bank staff; hospital and blood bank accounts require administrator verification before they are approved.
 
 ### 6. Use the current website
 
-The homepage navigation scrolls to sections of the landing page. **Staff login** opens Django admin. The **Request access** link jumps to the footer; it does not submit a request. The four role cards and intelligence section explain the planned product direction. They do not represent active donor, hospital, or bank workspaces, live stock, medical advice, or clinical decisions.
+Use **Register** to create a donor, hospital, or blood bank account, and **Log in** to open its role-specific dashboard. Institutions remain pending until a system administrator approves them. The admin dashboard includes user counts and institution verification. Dashboard links lead to the existing coordination modules; some advanced features described on the homepage remain incomplete or simulated. Never use this academic system to make eligibility, compatibility, release, or transfusion decisions.
 
 ## Everyday start and stop
 
@@ -145,7 +145,7 @@ Stop the other Django server with **Ctrl+C** before starting BLOODLOOP again.
 
 ### Admin login fails
 
-The website admin login is the superuser you create with `createsuperuser`. It is different from the MySQL database username and password.
+The website login is the account created through registration or `createsuperuser`. It is different from the MySQL database username and password. A superuser created with Django receives the administrator role automatically.
 
 ## Linux development
 

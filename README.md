@@ -2,6 +2,8 @@
 
 BLOODLOOP is a Django and MySQL academic platform for blood bank coordination. It includes four role-specific dashboards, institution verification, inventory and request workflows, simulated advisory features, and Django admin. Homepage network counts are illustrative. Advanced features are not validated clinical functionality; see [clinical simulation boundaries](docs/clinical-simulation-notes.md).
 
+See the [BLOODLOOP project report](docs/BLOODLOOP_Project_Report.md) for the project overview, architecture, workflows, verification results, setup, and limitations. A formatted [Word report](docs/BLOODLOOP_Project_Report.docx) is also available.
+
 ## Functional development modules
 
 - Blood banks can manage unit-level inventory, safety test records, storage locations, audited corrections, quarantine, request matching, dispatch, and exchange offers.

@@ -1,12 +1,10 @@
-venv/
 .env
+.venv/
+venv/
 __pycache__/
-*.pyc
-media/*
-!media/.gitkeep
+*.py[cod]
 db.sqlite3
-.vscode/
 staticfiles/
+media/
 .idea/
-*.log
-ml_models/*.joblib
+.vscode/

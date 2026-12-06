@@ -1,0 +1,60 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BLOODLOOP | Intelligent Blood Network</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom sticky-top">
+ <div class="container py-2"><a class="navbar-brand fw-bold" href="/"><span class="brand-mark">B</span> BLOODLOOP</a>
+ <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
+ <div class="collapse navbar-collapse" id="nav"><div class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
+  <a class="nav-link" href="#platform">Platform</a><a class="nav-link" href="#intelligence">Intelligence</a><a class="nav-link" href="#workflow">How it works</a>
+  <a class="btn btn-outline-dark rounded-pill px-4" href="/admin/">Staff login</a><a class="btn btn-blood rounded-pill px-4" href="#contact">Request access</a>
+ </div></div></div>
+</nav>
+<header class="hero-section">
+ <div class="container py-5"><div class="row align-items-center g-5 py-lg-5">
+  <div class="col-lg-7"><div class="eyebrow"><span class="pulse-dot"></span> CONNECTED BLOOD BANK INTELLIGENCE</div>
+   <h1>Every unit matters.<br><span>Every second counts.</span></h1>
+   <p class="hero-copy">A smarter coordination layer for blood banks, hospitals and donors — helping the right blood reach the right place at the right time.</p>
+   <div class="d-flex flex-wrap gap-3 mt-4"><a class="btn btn-blood btn-lg rounded-pill px-4" href="#platform">Explore the platform <i data-lucide="arrow-up-right"></i></a><a class="btn btn-light btn-lg rounded-pill px-4 border" href="/admin/">Open local admin</a></div>
+   <div class="hero-footnote mt-4"><i data-lucide="shield-check"></i> Designed around verified workflows and human approvals</div>
+  </div>
+  <div class="col-lg-5"><div class="network-card">
+    <div class="network-top"><span>NETWORK OVERVIEW</span><span class="live-tag"><span></span> DEMO VIEW</span></div>
+    <div class="network-number">One connected <b>lifeline.</b></div>
+    <div class="network-visual"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="center-drop"><i data-lucide="droplet"></i></div><span class="node node-a"><i data-lucide="hospital"></i></span><span class="node node-b"><i data-lucide="building-2"></i></span><span class="node node-c"><i data-lucide="users"></i></span><span class="node node-d"><i data-lucide="truck"></i></span></div>
+    <div class="network-bottom"><div><strong>4</strong><small>Connected roles</small></div><div><strong>13</strong><small>Intelligence modules</small></div><div><strong>1</strong><small>Shared mission</small></div></div>
+    <p class="demo-note">Illustrative interface · no live blood inventory is connected yet</p>
+  </div></div>
+ </div></div>
+</header>
+<section class="trust-strip"><div class="container d-flex flex-wrap justify-content-between gap-3"><span><i data-lucide="activity"></i> Inventory intelligence</span><span><i data-lucide="route"></i> Network coordination</span><span><i data-lucide="brain-circuit"></i> Predictive insights</span><span><i data-lucide="lock-keyhole"></i> Approval-led workflows</span></div></section>
+<section id="platform" class="section-pad"><div class="container"><div class="section-heading"><div class="eyebrow">THE BLOODLOOP PLATFORM</div><h2>One platform. Four connected roles.</h2><p>Purpose-built workspaces keep every participant aligned while protecting sensitive information.</p></div>
+ <div class="row g-3 mt-4">
+  <div class="col-md-6 col-lg-3"><article class="role-card"><div class="role-icon"><i data-lucide="heart-handshake"></i></div><h3>Donors</h3><p>Profiles, availability, appointments, donation history and digital donor passports.</p><span>DONOR WORKSPACE</span></article></div>
+  <div class="col-md-6 col-lg-3"><article class="role-card"><div class="role-icon"><i data-lucide="hospital"></i></div><h3>Hospitals</h3><p>Blood requests, emergency coordination, request status and dispatch tracking.</p><span>HOSPITAL WORKSPACE</span></article></div>
+  <div class="col-md-6 col-lg-3"><article class="role-card"><div class="role-icon"><i data-lucide="building-2"></i></div><h3>Blood banks</h3><p>Donations, inventory, testing records, reservations, exchange and dispatch.</p><span>BLOOD BANK WORKSPACE</span></article></div>
+  <div class="col-md-6 col-lg-3"><article class="role-card"><div class="role-icon"><i data-lucide="shield-check"></i></div><h3>Administrators</h3><p>Verification, regional oversight, emergency monitoring, analytics and audit logs.</p><span>COMMAND CENTRE</span></article></div>
+ </div></div></section>
+<section id="intelligence" class="intelligence-section section-pad"><div class="container"><div class="section-heading text-white"><div class="eyebrow eyebrow-light">ADVANCED INTELLIGENCE LAYER</div><h2>From reactive stock checks<br>to proactive coordination.</h2><p>Seven advanced capabilities extend the core BLOODLOOP platform.</p></div>
+ <div class="row g-3 mt-4">
+  <div class="col-md-6 col-lg-4"><div class="feature-card"><b>07</b><i data-lucide="hourglass"></i><h3>Expiry-risk scoring</h3><p>Estimate which units may remain unused before expiry using forecast demand and FEFO queue position.</p></div></div>
+  <div class="col-md-6 col-lg-4"><div class="feature-card"><b>08</b><i data-lucide="chart-no-axes-combined"></i><h3>Demand forecasting</h3><p>Forecast demand by blood bank, blood group and component, with accuracy measured against a baseline.</p></div></div>
+  <div class="col-md-6 col-lg-4"><div class="feature-card"><b>09</b><i data-lucide="truck"></i><h3>Redistribution optimizer</h3><p>Recommend transfers to projected shortage locations while considering compatibility rules, transit time, shelf life and cost. Human approval required.</p></div></div>
+  <div class="col-md-6 col-lg-4"><div class="feature-card"><b>10</b><i data-lucide="radio-tower"></i><h3>Smart emergency matching</h3><p>Prioritize verified stock, then eligible donors, with an escalation ladder and masked donor contact details until acceptance.</p></div></div>
+  <div class="col-md-6 col-lg-4"><div class="feature-card"><b>11</b><i data-lucide="thermometer"></i><h3>Cold-chain monitoring</h3><p>Use simulated temperature readings for development, excursion alerts and quarantine recommendations for affected units.</p></div></div>
+  <div class="col-md-6 col-lg-4"><div class="feature-card"><b>12</b><i data-lucide="calendar-heart"></i><h3>Donation camp recommender</h3><p>Recommend camp locations and dates based on forecast deficits and collection capacity.</p></div></div>
+  <div class="col-md-6 col-lg-4"><div class="feature-card"><b>13</b><i data-lucide="file-check-2"></i><h3>Tamper-evident audit log</h3><p>Append-only, hash-chained records of who performed each action on each blood unit.</p></div></div>
+ </div></div></section>
+<section id="workflow" class="section-pad"><div class="container"><div class="section-heading"><div class="eyebrow">BUILT FOR ACCOUNTABILITY</div><h2>Intelligence supports people.<br>It does not replace them.</h2><p>Clinical decisions remain with qualified professionals. BLOODLOOP helps teams find information, coordinate actions and document approvals.</p></div>
+ <div class="row g-4 mt-3"><div class="col-md-4"><div class="workflow-step"><span>01</span><h3>Connect</h3><p>Verified hospitals, blood banks and donors participate through role-based accounts.</p></div></div><div class="col-md-4"><div class="workflow-step"><span>02</span><h3>Understand</h3><p>Inventory, demand forecasts, expiry risk and emergency needs are brought into view.</p></div></div><div class="col-md-4"><div class="workflow-step"><span>03</span><h3>Coordinate</h3><p>Authorized staff review recommendations, approve transfers and record every action.</p></div></div></div>
+</div></section>
+<footer id="contact"><div class="container py-4 d-flex flex-wrap justify-content-between gap-3"><div><a class="navbar-brand text-white fw-bold" href="/"><span class="brand-mark">B</span> BLOODLOOP</a><p class="mb-0 mt-2">Intelligent Blood Bank Management System</p></div><div class="footer-right">Academic project starter · Local development build<br>© 2026 BLOODLOOP</div></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="{% static 'core/js/main.js' %}"></script>
+</body></html>

@@ -16,6 +16,7 @@ class BloodRequest(models.Model):
     blood_group = models.CharField(max_length=3)
     component = models.CharField(max_length=20)
     units_requested = models.PositiveSmallIntegerField()
+    patient_reference = models.CharField(max_length=32, blank=True, help_text="Use a non-identifying hospital case reference. Do not enter patient names or personal details.")
     needed_by = models.DateTimeField()
     urgency = models.CharField(max_length=12, default="routine")
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN, db_index=True)

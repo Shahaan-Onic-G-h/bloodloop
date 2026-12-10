@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block nav_cls %}solid{% endblock %}
 {% block content %}
-<div class="bl-dash container-fluid"><div class="row">
+<div class="bl-dash container-fluid">
+  {% include "dashboard/motion.html" %}
+<div class="row">
   <aside class="col-lg-2 bl-side"><ul class="nav flex-column">
     {% for icon, label, url in sidebar %}<li class="nav-item">{% if url %}<a class="nav-link" href="{% url url %}"><i class="bi {{ icon }}"></i> {{ label }}</a>{% else %}<span class="nav-link soon" title="Arrives in a later phase"><i class="bi {{ icon }}"></i> {{ label }}</span>{% endif %}</li>{% endfor %}
   </ul></aside>

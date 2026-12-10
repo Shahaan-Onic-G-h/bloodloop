@@ -16,8 +16,9 @@ from .models import EmergencyDonorOffer
 
 def match_inventory(request_obj):
     """Inventory is ranked before donor contacts are considered."""
+    demo = request_obj.is_demo
     candidates = BloodUnit.objects.filter(status=Status.AVAILABLE, expiry_date__gte=date.today(),
-        is_demo=False, bank__is_demo=False, bank__user__is_demo=False, bank__user__is_verified=True, bank__user__is_active=True,
+        is_demo=demo, bank__is_demo=demo, bank__user__is_demo=demo, bank__user__is_verified=True, bank__user__is_active=True,
         component=request_obj.component).select_related("bank")
     result = []
     for unit in candidates:
@@ -39,7 +40,8 @@ def match_inventory(request_obj):
 
 def donor_candidates(request_obj):
     """Rank contact opt-ins only; clinical donation eligibility is unverified."""
-    profiles = DonorProfile.objects.filter(is_demo=False, user__is_demo=False, user__role="donor", user__is_active=True,
+    demo = request_obj.is_demo
+    profiles = DonorProfile.objects.filter(is_demo=demo, user__is_demo=demo, user__role="donor", user__is_active=True,
         emergency_opt_in=True, available_to_contact=True).select_related("user")
     prior = set(request_obj.donor_offers.values_list("donor_id", flat=True))
     result = []
@@ -56,6 +58,8 @@ def donor_candidates(request_obj):
 def request_donor_contact(request_id, donor_id, hospital, user):
     from apps.blood_requests.models import BloodRequest
     request_obj = BloodRequest.objects.select_for_update().get(pk=request_id, hospital=hospital)
+    if any(flag != hospital.is_demo for flag in (user.is_demo, request_obj.is_demo)):
+        raise ValidationError("Simulation and operational emergency requests cannot be mixed.")
     if user.role != "hospital" or not user.is_verified or user.hospital.pk != hospital.pk:
         raise ValidationError("Only verified hospital staff may make donor contact requests.")
     if request_obj.urgency != "emergency" or request_obj.status not in (BloodRequest.Status.OPEN, BloodRequest.Status.PARTIAL):
@@ -63,6 +67,7 @@ def request_donor_contact(request_id, donor_id, hospital, user):
     if request_obj.component != "rbc":
         raise ValidationError("Donor contact matching is limited to red-cell requests in this simulation.")
     profile = DonorProfile.objects.select_related("user").filter(pk=donor_id, user__is_active=True,
+        is_demo=request_obj.is_demo, user__is_demo=request_obj.is_demo,
         emergency_opt_in=True, available_to_contact=True).first()
     if not profile or not compatible(profile.blood_group, request_obj.blood_group, "rbc"):
         raise ValidationError("This donor is not an opted-in compatible red-cell contact candidate.")

@@ -6,7 +6,7 @@ from .models import User
 @transaction.atomic
 def decide_verification(user_id, admin_user, action, request=None):
     user = User.objects.select_for_update().get(pk=user_id, role__in=[User.Role.HOSPITAL, User.Role.BLOOD_BANK])
-    if admin_user.role != User.Role.ADMIN or action not in ("approve", "reject"):
+    if admin_user.role != User.Role.ADMIN or user.is_demo != admin_user.is_demo or action not in ("approve", "reject"):
         raise ValidationError("Invalid verification action.")
     if action == "approve":
         user.is_verified = True
@@ -23,7 +23,7 @@ def decide_verification(user_id, admin_user, action, request=None):
 @transaction.atomic
 def set_user_active(target_id, admin_user, active):
     target = User.objects.select_for_update().get(pk=target_id)
-    if admin_user.role != User.Role.ADMIN or target.pk == admin_user.pk:
+    if admin_user.role != User.Role.ADMIN or target.pk == admin_user.pk or target.is_demo != admin_user.is_demo:
         raise ValidationError("You cannot update this account.")
     target.is_active = bool(active)
     target.save(update_fields=["is_active", "updated_at"])

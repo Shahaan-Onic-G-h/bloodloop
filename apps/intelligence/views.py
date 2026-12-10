@@ -15,7 +15,7 @@ def expiry_dashboard(request):
     if not request.user.is_verified:
         raise PermissionDenied("Verified bank staff required.")
     bank = BloodBank.objects.get(user=request.user)
-    rows = expiry_risk(bank.units.all())
+    rows = expiry_risk(bank.units.all(), include_demo=bank.is_demo)
     return render(request, "intelligence/expiry.html", {"role": "blood_bank", "sidebar": SIDEBAR["blood_bank"], "rows": rows})
 
 
@@ -23,7 +23,7 @@ def expiry_dashboard(request):
 def redistribution_dashboard(request):
     if request.user.role == "blood_bank" and not request.user.is_verified:
         raise PermissionDenied("Verified bank staff required.")
-    rows = redistribution_recommendations()
+    rows = redistribution_recommendations(include_demo=request.user.is_demo)
     if request.user.role == "blood_bank":
         bank = BloodBank.objects.get(user=request.user)
         rows = [row for row in rows if row["from_bank"].pk == bank.pk or row["to_bank"].pk == bank.pk]
@@ -33,7 +33,7 @@ def redistribution_dashboard(request):
 
 @role_required("admin")
 def camp_recommender(request):
-    rows = donation_camp_recommendations()
+    rows = donation_camp_recommendations(include_demo=request.user.is_demo)
     start_date = timezone.localdate() + timedelta(days=14)
     return render(request, "intelligence/camps.html", {"role": "admin", "sidebar": SIDEBAR["admin"],
         "rows": rows, "suggested_start": start_date})

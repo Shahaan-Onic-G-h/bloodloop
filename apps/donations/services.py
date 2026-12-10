@@ -10,6 +10,8 @@ from .models import DonationAppointment, DonationCamp
 def book_appointment(donor, bank, appointment_at, camp=None, note=""):
     if donor.role != "donor" or not donor.is_active or not bank.user.is_verified:
         raise ValidationError("Only active donors can book at verified banks.")
+    if donor.is_demo != bank.is_demo or bank.user.is_demo != bank.is_demo or (camp and camp.is_demo != bank.is_demo):
+        raise ValidationError("Simulation and operational appointments cannot be mixed.")
     if appointment_at <= timezone.now():
         raise ValidationError("Choose a future appointment time.")
     if camp and (camp.bank_id != bank.pk or not camp.is_active):
@@ -61,6 +63,8 @@ def complete_appointment(appointment_id, bank, user, unit_id):
 def create_camp(bank, user, **fields):
     if user.role != "blood_bank" or user.bank.pk != bank.pk or not user.is_verified:
         raise ValidationError("Only verified staff may create donation camps.")
+    if user.is_demo != bank.is_demo:
+        raise ValidationError("Simulation and operational camps cannot be mixed.")
     if fields["ends_at"] <= fields["starts_at"] or fields["capacity"] < 1:
         raise ValidationError("Camp end time must follow start time and capacity must be positive.")
     camp = DonationCamp.objects.create(bank=bank, is_demo=bank.is_demo, **fields)

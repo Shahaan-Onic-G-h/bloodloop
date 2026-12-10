@@ -25,7 +25,7 @@ class BloodRequestSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BloodRequest
-        fields = ("id", "hospital", "blood_group", "component", "units_requested", "needed_by", "urgency", "status", "notes", "created_at")
+        fields = ("id", "hospital", "patient_reference", "blood_group", "component", "units_requested", "needed_by", "urgency", "status", "notes", "created_at")
         read_only_fields = ("id", "hospital", "status", "created_at")
 
     def create(self, validated_data):
@@ -51,7 +51,8 @@ class StockAPI(ScopedAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        qs = BloodUnit.objects.filter(is_demo=False, bank__is_demo=False).select_related("bank").order_by("pk")
+        demo = user.is_demo
+        qs = BloodUnit.objects.filter(is_demo=demo, bank__is_demo=demo, bank__user__is_demo=demo).select_related("bank").order_by("pk")
         if user.role == "blood_bank": return qs.filter(bank__user=user)
         if user.role == "hospital": return qs.filter(request_match__request__hospital__user=user)
         if user.role == "donor": return qs.filter(donor=user)
@@ -64,7 +65,8 @@ class RequestsAPI(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        qs = BloodRequest.objects.filter(is_demo=False, hospital__is_demo=False).select_related("hospital").order_by("pk")
+        demo = user.is_demo
+        qs = BloodRequest.objects.filter(is_demo=demo, hospital__is_demo=demo, hospital__user__is_demo=demo).select_related("hospital").order_by("pk")
         if user.role == "hospital": return qs.filter(hospital__user=user)
         if user.role == "blood_bank": return qs.filter(matches__bank__user=user).distinct()
         if user.role == "donor": return qs.none()

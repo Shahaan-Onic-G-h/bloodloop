@@ -1,0 +1,8 @@
+<div class="bl-dash-motion" aria-label="Animated runners moving along a route" role="img">
+  <div class="bl-dash-motion-label"><i class="bi bi-heart-pulse-fill" aria-hidden="true"></i> BLOOD EXPRESS</div>
+  <i class="bi bi-geo-alt-fill bl-motion-start" aria-hidden="true"></i>
+  <div class="bl-dash-track" aria-hidden="true">
+    {% for runner in "123456789012" %}<span class="bl-dash-runner runner-{{ forloop.counter }}"><i class="bi bi-person-walking"></i></span>{% endfor %}
+  </div>
+  <i class="bi bi-hospital-fill bl-motion-finish" aria-hidden="true"></i>
+</div>

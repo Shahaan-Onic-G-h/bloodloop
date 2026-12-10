@@ -14,10 +14,28 @@ from .models import DemandPrediction
 
 def _weekly_actuals(bank, group, component, include_demo=False):
     today = timezone.localdate()
+    if include_demo:
+        from apps.blood_requests.models import BloodRequest
+        requests = BloodRequest.objects.filter(is_demo=True, hospital__is_demo=True,
+            hospital__city=bank.city, blood_group=group, component=component,
+            notes="Historical simulation demand record; no live patient or stock movement.")
+        grouped = defaultdict(float)
+        for created, units in requests.values_list("created_at", "units_requested"):
+            start = timezone.localtime(created).date()
+            week = start - timedelta(days=start.weekday())
+            grouped[week] += float(units)
+        if not grouped:
+            return []
+        first = min(grouped)
+        last = today - timedelta(days=today.weekday())
+        weeks, cursor = [], first
+        while cursor <= last:
+            weeks.append((cursor, grouped.get(cursor, 0.0)))
+            cursor += timedelta(weeks=1)
+        return weeks
     qs = RequestMatch.objects.filter(bank=bank, request__blood_group=group,
         request__component=component).exclude(status__in=["cancelled", "rejected", "damaged"])
-    if not include_demo:
-        qs = qs.filter(is_demo=False, request__is_demo=False)
+    qs = qs.filter(is_demo=include_demo, request__is_demo=include_demo)
     grouped = defaultdict(float)
     for created, units in qs.values_list("request__created_at", "unit_id"):
         start = timezone.localtime(created).date()
@@ -48,9 +66,8 @@ def retrain_forecasts(include_demo=False):
     model_dir = Path(settings.BASE_DIR) / "ml_models"
     model_dir.mkdir(exist_ok=True)
     summaries = {}
-    bank_qs = BloodBank.objects.filter(user__is_verified=True, user__is_active=True)
-    if not include_demo:
-        bank_qs = bank_qs.filter(is_demo=False, user__is_demo=False)
+    bank_qs = BloodBank.objects.filter(is_demo=include_demo, user__is_demo=include_demo,
+        user__is_verified=True, user__is_active=True)
     for bank in bank_qs:
         for group in BloodGroup.values:
             for component in Component.values:

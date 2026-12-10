@@ -16,6 +16,8 @@ def create_offer(bank, user, unit_ids, note=""):
     units = list(bank.units.select_for_update().filter(pk__in=set(unit_ids)).order_by("pk"))
     if not units or len(units) != len(set(unit_ids)):
         raise ValidationError("Select units owned by this bank.")
+    if any(unit.is_demo != bank.is_demo for unit in units):
+        raise ValidationError("Simulation and operational stock cannot be mixed in an offer.")
     if any(unit.status != Status.AVAILABLE or unit.expiry_date < date.today() or
            unit.request_match.exclude(status__in=["declined", "rejected", "damaged", "cancelled"]).exists() for unit in units):
         raise ValidationError("Only unreserved, available, unexpired units may be offered.")
@@ -33,6 +35,8 @@ def request_exchange(offer_id, bank, user, note=""):
         raise ValidationError("Only verified banks may request exchange units.")
     if offer.bank_id == bank.pk:
         raise ValidationError("A bank cannot request its own offer.")
+    if offer.is_demo != bank.is_demo or offer.bank.is_demo != bank.is_demo or user.is_demo != bank.is_demo:
+        raise ValidationError("Simulation and operational exchange offers cannot be mixed.")
     if offer.requests.filter(requester_bank=bank).exists():
         raise ValidationError("Your bank has already requested this offer.")
     req = ExchangeRequest.objects.create(offer=offer, requester_bank=bank, note=note[:255], is_demo=offer.is_demo or bank.is_demo)

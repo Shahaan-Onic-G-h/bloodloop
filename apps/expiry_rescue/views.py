@@ -15,6 +15,6 @@ def rescue_dashboard(request):
     if not request.user.is_verified: raise PermissionDenied
     bank = get_object_or_404(BloodBank, user=request.user)
     today = timezone.localdate()
-    window = int(get_setting("expiry_alert_window_days") or 7)
+    window = int(get_setting("expiry_alert_window_days", request.user.is_demo) or 7)
     units = bank.units.filter(status=Status.AVAILABLE, expiry_date__gte=today, expiry_date__lte=today + timedelta(days=window)).order_by("expiry_date")
     return render(request, "expiry/rescue.html", {"role": "blood_bank", "sidebar": SIDEBAR["blood_bank"], "units": units, "window": window})

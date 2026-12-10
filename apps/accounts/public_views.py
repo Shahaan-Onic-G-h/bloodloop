@@ -1,4 +1,3 @@
-import json
 from django.conf import settings
 from django.contrib import messages
 from django.core.mail import send_mail
@@ -19,11 +18,12 @@ def become_donor(request):
 
 
 def bank_directory(request):
-    banks = BloodBank.objects.filter(is_demo=False, user__is_demo=False, user__is_verified=True, user__is_active=True).annotate(available_units=Count("units", filter=Q(units__is_demo=False, units__status=Status.AVAILABLE, units__expiry_date__gte=timezone.localdate()))).order_by("name")
+    demo = bool(request.user.is_authenticated and request.user.is_demo)
+    banks = BloodBank.objects.filter(is_demo=demo, user__is_demo=demo, user__is_verified=True, user__is_active=True).annotate(available_units=Count("units", filter=Q(units__is_demo=demo, units__status=Status.AVAILABLE, units__expiry_date__gte=timezone.localdate()))).order_by("name")
     markers = [{"name": b.name, "city": b.city, "address": b.address, "phone": b.phone,
         "lat": float(b.latitude) if b.latitude else None, "lon": float(b.longitude) if b.longitude else None,
         "available": b.available_units} for b in banks]
-    return render(request, "public/banks.html", {"banks": banks, "markers_json": json.dumps(markers)})
+    return render(request, "public/banks.html", {"banks": banks, "markers_json": markers})
 
 
 def contact(request):

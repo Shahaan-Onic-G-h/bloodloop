@@ -14,6 +14,9 @@ from apps.notifications.services import notify
 def create_blood_request(hospital, user, **fields):
     if user.role != "hospital" or not user.is_verified or user.hospital.pk != hospital.pk:
         raise ValidationError("Only verified staff may create requests for their hospital.")
+    if hospital.is_demo != user.is_demo:
+        raise ValidationError("Simulation and operational hospital records cannot be mixed.")
+    fields.setdefault("is_demo", user.is_demo)
     _validate_request_fields(fields)
     request = BloodRequest.objects.create(hospital=hospital, **fields)
     audit("request.created", user, request)
@@ -36,6 +39,8 @@ def _validate_request_fields(fields):
         raise ValidationError("Choose a valid urgency.")
     if len(fields.get("notes", "")) > 500:
         raise ValidationError("Notes must be 500 characters or fewer.")
+    if len(fields.get("patient_reference", "")) > 32:
+        raise ValidationError("Patient case references must be 32 characters or fewer.")
 
 
 @transaction.atomic
@@ -84,6 +89,8 @@ def reserve_unit(request_id, unit_id, bank, user):
     from apps.inventory.models import BloodUnit
     request = BloodRequest.objects.select_for_update().get(pk=request_id, status__in=[BloodRequest.Status.OPEN, BloodRequest.Status.PARTIAL])
     unit = BloodUnit.objects.select_for_update().get(pk=unit_id, bank=bank)
+    if any(flag != bank.is_demo for flag in (request.is_demo, request.hospital.is_demo, unit.is_demo, user.is_demo)):
+        raise ValidationError("Simulation and operational records cannot be matched together.")
     if user.role != "blood_bank" or user.bank.pk != bank.pk or not user.is_verified:
         raise ValidationError("Only verified staff of this bank may reserve units.")
     if unit.status != Status.AVAILABLE or unit.expiry_date < date.today():
@@ -113,6 +120,8 @@ def reserve_unit(request_id, unit_id, bank, user):
 def approve_match(match_id, bank, user):
     match = RequestMatch.objects.select_for_update().select_related("request").get(pk=match_id, bank=bank)
     unit = match.unit.__class__.objects.select_for_update().get(pk=match.unit_id, bank=bank)
+    if any(flag != bank.is_demo for flag in (match.is_demo, match.request.is_demo, match.request.hospital.is_demo, unit.is_demo, user.is_demo)):
+        raise ValidationError("Simulation and operational records cannot be matched together.")
     if match.status != RequestMatch.Status.RESERVED or unit.status != Status.RESERVED:
         raise ValidationError("This reservation is no longer awaiting approval.")
     if user.role != "blood_bank" or user.bank.pk != bank.pk or not user.is_verified:
@@ -150,6 +159,8 @@ def dispatch_match(match_id, bank, user, vehicle="", courier="", tracking_refere
     from apps.tracking.models import BloodDispatch, BloodDispatchItem
     match = RequestMatch.objects.select_for_update().select_related("request", "request__hospital").get(pk=match_id, bank=bank)
     unit = match.unit.__class__.objects.select_for_update().get(pk=match.unit_id, bank=bank)
+    if any(flag != bank.is_demo for flag in (match.is_demo, match.request.is_demo, match.request.hospital.is_demo, unit.is_demo, user.is_demo)):
+        raise ValidationError("Simulation and operational records cannot be dispatched together.")
     if match.status != RequestMatch.Status.APPROVED or unit.status != Status.RESERVED:
         raise ValidationError("Only an approved, reserved unit can be dispatched.")
     if user.role != "blood_bank" or user.bank.pk != bank.pk or not user.is_verified:

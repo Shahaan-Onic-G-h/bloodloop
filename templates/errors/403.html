@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Access restricted - BLOODLOOP{% endblock %}
+{% block nav_cls %}solid{% endblock %}
+{% block content %}
+<section class="bl-auth">
+  <div class="container">
+    <div class="bl-card mx-auto" style="max-width:620px">
+      <span class="badge text-bg-secondary mb-3">403 · Access restricted</span>
+      <h1 class="h3 fw-bold">This page isn’t available for this account</h1>
+      <p class="text-secondary mt-3">{{ access_message }}</p>
+      {% if authenticated %}
+      <p class="small text-secondary">Signed in as {{ role_label }}.</p>
+      <a class="btn btn-danger" href="{{ dashboard_url }}">Open your dashboard</a>
+      <form method="post" action="{% url 'accounts:logout' %}" class="d-inline-block ms-2">
+        {% csrf_token %}<button class="btn btn-outline-secondary">Sign out to switch account</button>
+      </form>
+      {% else %}
+      <a class="btn btn-danger" href="{{ dashboard_url }}">Log in</a>
+      {% endif %}
+      <a class="btn btn-link" href="{% url 'accounts:home' %}">Return home</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -20,9 +20,9 @@ def _context(role, **kwargs):
 @role_required("blood_bank")
 def bank_dispatches(request):
     bank = get_object_or_404(BloodBank, user=request.user)
-    pending = RequestMatch.objects.filter(bank=bank, status=RequestMatch.Status.RESERVED).select_related("request", "unit", "request__hospital")
-    approved = RequestMatch.objects.filter(bank=bank, status=RequestMatch.Status.APPROVED).select_related("request", "request__hospital", "unit")
-    dispatches = BloodDispatch.objects.filter(bank=bank).prefetch_related("items__unit", "receipt__items").order_by("-dispatched_at")
+    pending = RequestMatch.objects.filter(bank=bank, is_demo=bank.is_demo, status=RequestMatch.Status.RESERVED).select_related("request", "unit", "request__hospital")
+    approved = RequestMatch.objects.filter(bank=bank, is_demo=bank.is_demo, status=RequestMatch.Status.APPROVED).select_related("request", "request__hospital", "unit")
+    dispatches = BloodDispatch.objects.filter(bank=bank, is_demo=bank.is_demo).prefetch_related("items__unit", "receipt__items").order_by("-dispatched_at")
     return render(request, "tracking/bank.html", _context("blood_bank", pending=pending, approved=approved, dispatches=dispatches))
 
 
@@ -42,7 +42,7 @@ def create_dispatch(request, match_id):
 @role_required("hospital")
 def hospital_dispatches(request):
     hospital = get_object_or_404(Hospital, user=request.user)
-    dispatches = BloodDispatch.objects.filter(hospital=hospital).prefetch_related("items__unit", "receipt__items").order_by("-dispatched_at")
+    dispatches = BloodDispatch.objects.filter(hospital=hospital, is_demo=hospital.is_demo).prefetch_related("items__unit", "receipt__items").order_by("-dispatched_at")
     return render(request, "tracking/hospital.html", _context("hospital", dispatches=dispatches))
 
 

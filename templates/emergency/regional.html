@@ -1,1 +1,45 @@
-{% extends "dashboard/shell.html" %}{% block extra_head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}{% block main %}<h1 class="h3">Regional Intelligence Map</h1><p class="text-muted">Verified banks and available stock. Counts are operational indicators.</p><div id="regional-map" style="height:480px" class="rounded"></div>{{ markers_json|json_script:"regional-data" }}{% endblock %}{% block extra_js %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>const banks=JSON.parse(document.getElementById('regional-data').textContent);const map=L.map('regional-map').setView([20.59,78.96],5);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);banks.forEach(b=>{if(b.lat!==null&&b.lon!==null){const detail=document.createElement('div');const title=document.createElement('strong');title.textContent=b.name;detail.append(title,document.createElement('br'),document.createTextNode(b.city||''),document.createElement('br'));b.stock.forEach(item=>{detail.append(document.createTextNode(`${item.blood_group} ${item.component}: ${item.units}`),document.createElement('br'))});if(!b.stock.length)detail.append(document.createTextNode('No available stock'));L.marker([b.lat,b.lon]).addTo(map).bindPopup(detail)}});</script>{% endblock %}
+{% extends "dashboard/shell.html" %}
+{% block extra_head %}<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">{% endblock %}
+{% block main %}
+<h1 class="h3">Regional Intelligence Map</h1>
+<p class="text-muted">Hospitals and blood banks across the verified network. Stock counts are operational indicators.</p>
+<p class="small"><span class="badge rounded-pill" style="background:#c62828">Blood banks</span> <span class="badge rounded-pill" style="background:#2563eb">Hospitals</span></p>
+<div id="regional-map" style="height:480px" class="rounded" aria-label="Regional hospital and blood bank map"></div>
+{{ markers_json|json_script:"regional-data" }}
+{{ hospitals_json|json_script:"regional-hospitals-data" }}
+{% endblock %}
+{% block extra_js %}
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+<script>
+const banks=JSON.parse(document.getElementById('regional-data').textContent);
+const hospitals=JSON.parse(document.getElementById('regional-hospitals-data').textContent);
+const mapHost=document.getElementById('regional-map');
+if(window.maplibregl){
+  const map=new maplibregl.Map({container:mapHost,style:'https://tiles.openfreemap.org/styles/liberty',center:[78.96,20.59],zoom:5});
+  const bounds=new maplibregl.LngLatBounds();
+  let markerCount=0;
+  banks.forEach(bank=>{
+    if(bank.lat===null||bank.lon===null)return;
+    bounds.extend([bank.lon,bank.lat]);markerCount++;
+    const detail=document.createElement('div');
+    const title=document.createElement('strong');
+    title.textContent=bank.name;
+    detail.append(title,document.createElement('br'),document.createTextNode(bank.city||''),document.createElement('br'));
+    bank.stock.forEach(item=>detail.append(document.createTextNode(`${item.blood_group} ${item.component}: ${item.units}`),document.createElement('br')));
+    if(!bank.stock.length)detail.append(document.createTextNode('No available stock'));
+    new maplibregl.Marker({color:'#c62828'}).setLngLat([bank.lon,bank.lat]).setPopup(new maplibregl.Popup().setDOMContent(detail)).addTo(map);
+  });
+  hospitals.forEach(hospital=>{
+    if(hospital.lat===null||hospital.lon===null)return;
+    bounds.extend([hospital.lon,hospital.lat]);markerCount++;
+    new maplibregl.Marker({color:'#2563eb'}).setLngLat([hospital.lon,hospital.lat]).setPopup(new maplibregl.Popup().setText(hospital.name+' · '+hospital.city+' · Hospital')).addTo(map);
+  });
+  if(markerCount===1)map.setCenter(bounds.getCenter()).setZoom(8);
+  else if(markerCount>1)map.fitBounds(bounds,{padding:36,maxZoom:7});
+}else{
+  mapHost.classList.add('alert','alert-secondary');
+  mapHost.style.height='auto';
+  mapHost.textContent='The interactive map is unavailable.';
+}
+</script>
+{% endblock %}

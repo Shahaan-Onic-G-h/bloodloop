@@ -1,4 +1,3 @@
-import json
 from datetime import date
 from math import asin, cos, radians, sin, sqrt
 from django.contrib import messages
@@ -39,10 +38,11 @@ def radar(request):
         radius = min(500, max(1, float(request.GET.get("radius", "100"))))
     except ValueError:
         radius = 100
-    banks = BloodBank.objects.filter(is_demo=False, user__is_demo=False, user__is_verified=True, user__is_active=True).select_related("user")
+    demo = hospital.is_demo
+    banks = BloodBank.objects.filter(is_demo=demo, user__is_demo=demo, user__is_verified=True, user__is_active=True).select_related("user")
     markers = []
     for bank in banks:
-        stock = bank.units.filter(is_demo=False, status=Status.AVAILABLE, expiry_date__gte=date.today())
+        stock = bank.units.filter(is_demo=demo, status=Status.AVAILABLE, expiry_date__gte=date.today())
         if group: stock = stock.filter(blood_group=group)
         if component: stock = stock.filter(component=component)
         count = stock.count()
@@ -53,7 +53,7 @@ def radar(request):
             "lat": float(bank.latitude) if bank.latitude else None, "lon": float(bank.longitude) if bank.longitude else None,
             "distance": round(dist, 1) if dist is not None else None})
     markers.sort(key=lambda item: item["distance"] if item["distance"] is not None else 1e9)
-    return render(request, "emergency/radar.html", {"role": "hospital", "sidebar": SIDEBAR["hospital"], "markers_json": json.dumps(markers),
+    return render(request, "emergency/radar.html", {"role": "hospital", "sidebar": SIDEBAR["hospital"], "markers_json": markers,
         "groups": BloodGroup, "components": Component, "selected_group": group, "selected_component": component, "radius": radius})
 
 
@@ -62,11 +62,19 @@ def radar(request):
 def ask_bank(request, bank_id):
     if not request.user.is_verified: raise PermissionDenied
     hospital = get_object_or_404(Hospital, user=request.user)
-    bank = get_object_or_404(BloodBank, pk=bank_id, user__is_verified=True, user__is_active=True)
+    bank = get_object_or_404(BloodBank, pk=bank_id, is_demo=hospital.is_demo, user__is_demo=hospital.is_demo, user__is_verified=True, user__is_active=True)
     form = BloodRequestForm(request.POST)
     if form.is_valid():
-        item = form.save(commit=False); item.hospital = hospital; item.urgency = "emergency"
-        item.notes = (item.notes + f" [Radar inquiry to bank {bank.pk}]")[:500]; item.save()
+        from apps.blood_requests.services import create_blood_request
+        fields = dict(form.cleaned_data)
+        fields["urgency"] = "emergency"
+        fields["is_demo"] = hospital.is_demo
+        fields["notes"] = (fields.get("notes", "") + f" [Radar inquiry to bank {bank.pk}]")[:500]
+        try:
+            item = create_blood_request(hospital, request.user, **fields)
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0])
+            return redirect("emergency:radar")
         from apps.audit.services import audit
         from apps.notifications.services import notify
         audit("emergency.radar_request", request.user, item, request=request, details={"bank_id": bank.pk})
@@ -79,8 +87,9 @@ def ask_bank(request, bank_id):
 
 @role_required("admin", "blood_bank")
 def disaster_dashboard(request):
-    events = EmergencyEvent.objects.filter(is_demo=False).order_by("-created_at")
-    stock = BloodUnit.objects.filter(is_demo=False, bank__is_demo=False, bank__user__is_demo=False, bank__user__is_verified=True, status=Status.AVAILABLE).values("bank__city", "blood_group", "component").annotate(units=Count("id")).order_by("bank__city", "blood_group")
+    demo = request.user.is_demo
+    events = EmergencyEvent.objects.filter(is_demo=demo).order_by("-created_at")
+    stock = BloodUnit.objects.filter(is_demo=demo, bank__is_demo=demo, bank__user__is_demo=demo, bank__user__is_verified=True, status=Status.AVAILABLE).values("bank__city", "blood_group", "component").annotate(units=Count("id")).order_by("bank__city", "blood_group")
     return render(request, "emergency/disaster.html", {"role": request.user.role, "sidebar": SIDEBAR[request.user.role], "events": events, "stock": stock, "event_types": EmergencyEvent.EventType})
 
 
@@ -108,10 +117,16 @@ def broadcast(request, event_id):
 
 @role_required("admin")
 def regional_map(request):
-    banks = BloodBank.objects.filter(is_demo=False, user__is_demo=False, user__is_verified=True, user__is_active=True).select_related("user")
+    demo = request.user.is_demo
+    banks = BloodBank.objects.filter(is_demo=demo, user__is_demo=demo, user__is_verified=True, user__is_active=True).select_related("user")
     markers = []
     for bank in banks:
-        stock = list(bank.units.filter(is_demo=False, status=Status.AVAILABLE).values("blood_group", "component").annotate(units=Count("id")))
+        stock = list(bank.units.filter(is_demo=demo, status=Status.AVAILABLE).values("blood_group", "component").annotate(units=Count("id")))
         markers.append({"name": bank.name, "city": bank.city, "lat": float(bank.latitude) if bank.latitude else None,
             "lon": float(bank.longitude) if bank.longitude else None, "stock": stock})
-    return render(request, "emergency/regional.html", {"role": "admin", "sidebar": SIDEBAR["admin"], "markers_json": json.dumps(markers)})
+    hospitals = Hospital.objects.filter(is_demo=demo, user__is_demo=demo, user__is_verified=True, user__is_active=True)
+    hospital_markers = [{"name": hospital.name, "city": hospital.city,
+        "lat": float(hospital.latitude) if hospital.latitude else None,
+        "lon": float(hospital.longitude) if hospital.longitude else None} for hospital in hospitals]
+    return render(request, "emergency/regional.html", {"role": "admin", "sidebar": SIDEBAR["admin"],
+        "markers_json": markers, "hospitals_json": hospital_markers})

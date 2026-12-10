@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="bl-hero">
+  <div class="bl-cell-field" aria-hidden="true">
+    <span class="bl-rbc bl-rbc-a"></span><span class="bl-rbc bl-rbc-b"></span><span class="bl-rbc bl-rbc-c"></span><span class="bl-rbc bl-rbc-d"></span>
+    <span class="bl-rbc bl-rbc-e"></span><span class="bl-rbc bl-rbc-f"></span><span class="bl-rbc bl-rbc-g"></span><span class="bl-rbc bl-rbc-h"></span>
+  </div>
   <div class="container">
     <div class="row align-items-center gy-5">
       <div class="col-lg-6">
@@ -20,9 +24,21 @@
             <circle class="ring" cx="200" cy="200" r="150"/>
             <circle class="ring-run" cx="200" cy="200" r="150"/>
             {% for name, desc in journey %}<g class="node" data-i="{{ forloop.counter0 }}"><circle r="9"/></g>{% endfor %}
-            <text x="200" y="196" text-anchor="middle" class="lbl-big" id="loopLabel">Collection</text>
-            <text x="200" y="224" text-anchor="middle" class="lbl-small" id="loopDesc">Donation is registered against a verified donor.</text>
           </svg>
+          <div class="bl-3d-scene" role="img" aria-label="Animated 3D illustration of a training blood unit">
+            <span class="bl-orbit bl-orbit-one"></span><span class="bl-orbit bl-orbit-two"></span>
+            <div class="bl-bag-wrap">
+              <div class="bl-bag-tube"></div>
+              <div class="bl-bag-cap"></div>
+              <div class="bl-bag">
+                <div class="bl-bag-fluid"><span></span></div>
+                <div class="bl-bag-gloss"></div>
+                <div class="bl-bag-label"><i class="bi bi-droplet-fill"></i><b>BL</b><small>training</small></div>
+              </div>
+              <span class="bl-bag-port"></span>
+            </div>
+            <div class="bl-scene-caption"><strong id="loopLabel">Collection</strong><span id="loopDesc">Donation is registered against a verified donor.</span></div>
+          </div>
         </div>
       </div>
     </div>
@@ -32,10 +48,10 @@
 <section class="bl-section" id="features">
   <div class="container">
     <h2 class="bl-h2">Ten modules, one connected network</h2>
-    <p class="text-secondary bl-lede">Each module is built around real blood bank workflows. Stock figures appear only when banks record real inventory.</p>
+    <p class="text-secondary bl-lede">Explore training blood bank workflows with clearly marked fictional records. Log in to open the role-specific tools; never use sample information for care or operations.</p>
     <div class="row g-4 mt-1">
-      {% for icon, title, text in features %}
-      <div class="col-md-6 col-lg-4"><div class="bl-feature"><i class="bi {{ icon }}"></i><h3>{{ title }}</h3><p>{{ text }}</p></div></div>
+      {% for icon, title, text, url_name in features %}
+      <div class="col-md-6 col-lg-4"><a class="bl-feature bl-feature-link bl-3d-card" href="{% url url_name %}" aria-label="Open {{ title }}"><i class="bi {{ icon }}" aria-hidden="true"></i><h3>{{ title }}</h3><p>{{ text }}</p><span class="bl-feature-action">Open module <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></a></div>
       {% endfor %}
     </div>
   </div>
@@ -56,7 +72,7 @@
     <h2 class="bl-h2">Built for four kinds of users</h2>
     <div class="row g-4 mt-1">
       {% for icon, title, text in roles %}
-      <div class="col-md-6 col-lg-3"><div class="bl-role"><i class="bi {{ icon }}"></i><h3>{{ title }}</h3><p>{{ text }}</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="bl-role bl-3d-card"><i class="bi {{ icon }}"></i><h3>{{ title }}</h3><p>{{ text }}</p></div></div>
       {% endfor %}
     </div>
   </div>
@@ -66,7 +82,7 @@
   <div class="container">
     <div class="row align-items-center gy-3">
       <div class="col-lg-4"><h2 class="bl-h2 mb-0">People decide. Software helps.</h2></div>
-      <div class="col-lg-8"><p class="mb-0">BLOODLOOP provides conservative planning suggestions only. Qualified professionals must verify compatibility, donor eligibility, testing, storage, release and transfusion using current institutional procedures. The simulated compatibility and cold-chain features do not authorize clinical decisions.</p></div>
+      <div class="col-lg-8"><p class="mb-0">BLOODLOOP provides conservative planning suggestions only. Qualified professionals must verify compatibility, donor eligibility, testing, storage, release and transfusion using current institutional procedures. The training compatibility and cold-chain features do not authorize clinical decisions.</p></div>
     </div>
   </div>
 </section>

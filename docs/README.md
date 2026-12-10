@@ -28,6 +28,6 @@ Use `DB_ENGINE=sqlite` for tests only. The supplied CI workflow uses SQLite and 
 
 ## Demo accounts
 
-`demo_bank1`, `demo_bank2`, `demo_hospital`, `demo_donor`, and `demo_admin` use `Demo-Passw0rd!`. These accounts and their generated records are demonstration-only and carry `is_demo=True`. `demo_admin` is a BLOODLOOP role account; use the account created by `createsuperuser` for Django's `/admin/` site.
+`demo_bank1`, `demo_bank2`, `demo_hospital`, `demo_donor`, and `admin` use `Demo-Passw0rd!`. These accounts and their generated records are demonstration-only and carry `is_demo=True`. `admin` is a BLOODLOOP role account; use the account created by `createsuperuser` for Django's `/admin/` site.
 
 Do not use demo credentials in production. Demo data is created only by `seed_demo`.

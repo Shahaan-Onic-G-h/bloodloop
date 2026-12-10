@@ -58,7 +58,7 @@ def update_rare_preferences(user, opted_in, phenotype=""):
 @transaction.atomic
 def verify_rare_donor(record_id, admin_user, approve):
     record = RareDonorRegistry.objects.select_for_update().get(pk=record_id)
-    if admin_user.role != "admin" or (approve and not record.opted_in):
+    if admin_user.role != "admin" or record.is_demo != admin_user.is_demo or (approve and not record.opted_in):
         raise ValidationError("Only an administrator may verify an opted-in rare donor.")
     record.verified_by = admin_user if approve else None
     record.verified_at = timezone.now() if approve else None

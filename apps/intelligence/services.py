@@ -23,28 +23,38 @@ def distance_km(a_lat, a_lon, b_lat, b_lon):
     return 6371 * 2 * asin(sqrt(h))
 
 
-def _segment_demand(bank, group, component, window_days=28):
+def _segment_demand(bank, group, component, window_days=28, include_demo=False):
     today = timezone.localdate()
     forecasts = DemandPrediction.objects.filter(bank=bank, blood_group=group, component=component,
-        week_start__gte=today, week_start__lt=today + timedelta(days=window_days), uses_demo_data=False).exclude(predicted_units__isnull=True)
+        week_start__gte=today, week_start__lt=today + timedelta(days=window_days), uses_demo_data=include_demo).exclude(predicted_units__isnull=True)
     values = list(forecasts.values_list("predicted_units", flat=True))
     if values:
         return sum(values) * window_days / max(7, len(values) * 7), "model forecast"
     # A historical, explicitly measured baseline from matched units. Do not
     # report a synthetic forecast when no matching request history exists.
     start = today - timedelta(days=84)
+    if include_demo:
+        from apps.blood_requests.models import BloodRequest
+        requests = BloodRequest.objects.filter(is_demo=True, hospital__is_demo=True,
+            hospital__city=bank.city, blood_group=group, component=component,
+            notes="Historical simulation demand record; no live patient or stock movement.",
+            created_at__date__gte=start)
+        if requests.exists():
+            weekly_rate = sum(requests.values_list("units_requested", flat=True)) / 12
+            return weekly_rate * window_days / 7, "flagged simulation request history"
+        return None, "insufficient history"
     matches = RequestMatch.objects.filter(bank=bank, request__blood_group=group,
-        request__component=component, request__created_at__date__gte=start, is_demo=False, request__is_demo=False)
+        request__component=component, request__created_at__date__gte=start, is_demo=include_demo, request__is_demo=include_demo)
     weekly_rate = matches.count() / 12
     if matches.exists():
         return weekly_rate * window_days / 7, "matched history baseline"
     return None, "insufficient history"
 
 
-def expiry_risk(units, today=None):
+def expiry_risk(units, today=None, include_demo=False):
     """Score available units 0-100 using remaining shelf life, FEFO and demand."""
     today = today or timezone.localdate()
-    rows = list(units.select_related("bank").filter(is_demo=False, bank__is_demo=False, status=Status.AVAILABLE, expiry_date__gte=today)
+    rows = list(units.select_related("bank").filter(is_demo=include_demo, bank__is_demo=include_demo, status=Status.AVAILABLE, expiry_date__gte=today)
         .order_by("bank_id", "blood_group", "component", "expiry_date", "pk"))
     ranks = {}
     totals = {}
@@ -58,7 +68,7 @@ def expiry_risk(units, today=None):
     for unit in rows:
         key = (unit.bank_id, unit.blood_group, unit.component)
         days_left = max(0, (unit.expiry_date - today).days)
-        demand, source = _segment_demand(unit.bank, unit.blood_group, unit.component)
+        demand, source = _segment_demand(unit.bank, unit.blood_group, unit.component, include_demo=include_demo)
         position = unit_positions[unit.pk]
         remaining = totals[key] - position + 1
         if demand is None:
@@ -78,16 +88,16 @@ def expiry_risk(units, today=None):
         row["unit"].component, row["fefo_position"]))
 
 
-def redistribution_recommendations():
+def redistribution_recommendations(include_demo=False):
     """Read-only proposals; banks must create/approve transfers themselves."""
     today = timezone.localdate()
-    banks = list(BloodBank.objects.filter(is_demo=False, user__is_demo=False, user__is_verified=True, user__is_active=True).select_related("user"))
+    banks = list(BloodBank.objects.filter(is_demo=include_demo, user__is_demo=include_demo, user__is_verified=True, user__is_active=True).select_related("user"))
     stock = {}
-    stock_rows = (BloodUnit.objects.filter(is_demo=False, status=Status.AVAILABLE, expiry_date__gte=today, bank__in=banks)
+    stock_rows = (BloodUnit.objects.filter(is_demo=include_demo, status=Status.AVAILABLE, expiry_date__gte=today, bank__in=banks)
         .values("bank_id", "blood_group", "component").annotate(units=Count("pk")))
     for row in stock_rows:
         stock[(row["bank_id"], row["blood_group"], row["component"])] = row["units"]
-    needs = {(b.pk, g, c): _segment_demand(b, g, c)[0] for b in banks for g in BloodGroup.values for c in Component.values}
+    needs = {(b.pk, g, c): _segment_demand(b, g, c, include_demo=include_demo)[0] for b in banks for g in BloodGroup.values for c in Component.values}
     surplus, shortage = [], []
     for bank in banks:
         for group in BloodGroup.values:
@@ -114,7 +124,7 @@ def redistribution_recommendations():
             travel = round(km / ROAD_SPEED_KMH * 60)
             travel_days = (travel + 1439) // 1440
             shelf_cutoff = today + timedelta(days=travel_days + TRANSFER_BUFFER_DAYS)
-            eligible_units = donor.units.filter(is_demo=False, status=Status.AVAILABLE, blood_group=offered_group,
+            eligible_units = donor.units.filter(is_demo=include_demo, status=Status.AVAILABLE, blood_group=offered_group,
                 component=component, expiry_date__gte=shelf_cutoff)
             shelf = eligible_units.order_by("expiry_date").first()
             if shelf is None:
@@ -129,18 +139,18 @@ def redistribution_recommendations():
     return sorted(proposals, key=lambda p: (p["transport_cost"], p["expires"]))[:50]
 
 
-def donation_camp_recommendations():
+def donation_camp_recommendations(include_demo=False):
     """Rank cities with modeled blood-group/component deficits."""
     today = timezone.localdate()
-    banks = list(BloodBank.objects.filter(is_demo=False, user__is_demo=False, user__is_verified=True, user__is_active=True).exclude(city=""))
+    banks = list(BloodBank.objects.filter(is_demo=include_demo, user__is_demo=include_demo, user__is_verified=True, user__is_active=True).exclude(city=""))
     grouped = {}
     for bank in banks:
         for group in BloodGroup.values:
             for component in Component.values:
-                demand, source = _segment_demand(bank, group, component)
+                demand, source = _segment_demand(bank, group, component, include_demo=include_demo)
                 if demand is None:
                     continue
-                stock = bank.units.filter(is_demo=False, status=Status.AVAILABLE, expiry_date__gte=today,
+                stock = bank.units.filter(is_demo=include_demo, status=Status.AVAILABLE, expiry_date__gte=today,
                     blood_group=group, component=component).count()
                 deficit = max(0, int(round(demand - stock)))
                 if deficit:

@@ -23,8 +23,9 @@ def broadcast_event(event_id, user):
         raise ValidationError("Only administrators may broadcast an emergency alert.")
     if event.broadcast_at:
         raise ValidationError("This emergency alert has already been broadcast.")
-    banks = User.objects.filter(role="blood_bank", is_verified=True, is_active=True)
-    donors = User.objects.filter(role="donor", is_active=True, donor_profile__emergency_opt_in=True, donor_profile__available_to_contact=True)
+    banks = User.objects.filter(role="blood_bank", is_verified=True, is_active=True, is_demo=event.is_demo)
+    donors = User.objects.filter(role="donor", is_active=True, is_demo=event.is_demo,
+        donor_profile__is_demo=event.is_demo, donor_profile__emergency_opt_in=True, donor_profile__available_to_contact=True)
     notify_many(banks | donors, f"Emergency alert: {event.get_event_type_display()}",
         f"Emergency coordination is active in {event.region}. {event.description}", "/dashboard/hospital/radar/")
     event.broadcast_at = timezone.now()

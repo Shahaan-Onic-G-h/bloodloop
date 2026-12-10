@@ -32,6 +32,8 @@ def record_journey_event(unit_id, bank, user, event, description=""):
 def confirm_receipt(dispatch_id, hospital, user, outcomes, notes=""):
     from .models import BloodDispatch
     dispatch = BloodDispatch.objects.select_for_update().get(pk=dispatch_id, hospital=hospital)
+    if any(flag != hospital.is_demo for flag in (dispatch.is_demo, dispatch.bank.is_demo, user.is_demo)):
+        raise ValidationError("Simulation and operational dispatches cannot be mixed.")
     if user.role != "hospital" or user.hospital.pk != hospital.pk or not user.is_verified:
         raise ValidationError("Only verified staff at this hospital may confirm receipt.")
     if hasattr(dispatch, "receipt"):

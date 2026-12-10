@@ -1,5 +1,58 @@
 {% extends "dashboard/shell.html" %}
-{% block extra_head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
-{% block main %}<h1 class="h3">Emergency Blood Radar</h1><p class="text-muted">Inventory is indicative and not a clinical compatibility decision. Qualified staff review every request and transfusion.</p><form class="row g-2 mb-3"><div class="col-md-3"><select class="form-select" name="group"><option value="">Any group</option>{% for value,label in groups.choices %}<option value="{{ value }}" {% if selected_group == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div><div class="col-md-3"><select class="form-select" name="component"><option value="">Any component</option>{% for value,label in components.choices %}<option value="{{ value }}" {% if selected_component == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div><div class="col-md-3"><input class="form-control" type="number" name="radius" min="1" max="500" value="{{ radius }}" aria-label="Radius in kilometres"></div><div class="col-md-3"><button class="btn btn-danger">Filter radius (km)</button></div></form><div id="radar-map" style="height:380px" class="rounded mb-4"></div><div id="radar-list" class="row g-3"></div>{{ markers_json|json_script:"radar-data" }}{% endblock %}
-{% block extra_js %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
-const banks=JSON.parse(document.getElementById('radar-data').textContent);const map=L.map('radar-map').setView([20.59,78.96],5);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);const list=document.getElementById('radar-list');banks.forEach(b=>{const meta=`${b.count} available unit(s) · ${b.distance===null?'distance unavailable':b.distance+' km'}`;if(b.lat!==null&&b.lon!==null){const popup=document.createElement('div');popup.textContent=`${b.name} · ${meta}`;L.marker([b.lat,b.lon]).addTo(map).bindPopup(popup)}const col=document.createElement('div');col.className='col-md-6';const card=document.createElement('article');card.className='card p-3 h-100';const title=document.createElement('strong');title.textContent=b.name;const details=document.createElement('span');details.textContent=`${b.city||''} · ${meta}`;card.append(title,details);const form=document.createElement('form');form.className='row g-2 mt-2';form.method='post';form.action=`/dashboard/hospital/radar/${encodeURIComponent(b.id)}/ask/`;const csrf=document.createElement('input');csrf.type='hidden';csrf.name='csrfmiddlewaretoken';csrf.value='{{ csrf_token }}';form.append(csrf);[['blood_group','{{ selected_group }}'],['component','{{ selected_component }}'],['units_requested','1'],['urgency','emergency']].forEach(([name,value])=>{const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;form.append(input)});const time=document.createElement('input');time.type='datetime-local';time.className='form-control';time.name='needed_by';time.required=true;form.append(time);const submit=document.createElement('button');submit.className='btn btn-sm btn-danger';submit.textContent='Ask this bank';form.append(submit);card.append(form);col.append(card);list.append(col)});</script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">{% endblock %}
+{% block main %}
+<h1 class="h3">Emergency Blood Radar</h1>
+<p class="text-muted">Nearby available stock is indicative and is not a clinical compatibility decision. Qualified staff review every request and transfusion.</p>
+<form class="row g-2 mb-3">
+  <div class="col-md-3"><select class="form-select" name="group"><option value="">Any group</option>{% for value,label in groups.choices %}<option value="{{ value }}" {% if selected_group == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><select class="form-select" name="component"><option value="">Any component</option>{% for value,label in components.choices %}<option value="{{ value }}" {% if selected_component == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><input class="form-control" type="number" name="radius" min="1" max="500" value="{{ radius }}" aria-label="Radius in kilometres"></div>
+  <div class="col-md-3"><button class="btn btn-danger">Filter radius (km)</button></div>
+</form>
+<div id="radar-map" style="height:380px" class="rounded mb-4" aria-label="Nearby blood banks map"></div>
+<h2 class="h5">Nearby participating banks and available stock</h2>
+<div id="radar-list" class="row g-3"></div>
+{{ markers_json|json_script:"radar-data" }}
+{{ groups.choices|json_script:"radar-group-options" }}
+{{ components.choices|json_script:"radar-component-options" }}
+{% endblock %}
+{% block extra_js %}
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+<script>
+const banks=JSON.parse(document.getElementById('radar-data').textContent);
+const groupOptions=JSON.parse(document.getElementById('radar-group-options').textContent);
+const componentOptions=JSON.parse(document.getElementById('radar-component-options').textContent);
+const list=document.getElementById('radar-list');
+const mapHost=document.getElementById('radar-map');
+const selectedGroup='{{ selected_group|escapejs }}';
+const selectedComponent='{{ selected_component|escapejs }}';
+const createSelect=(name,label,options,selected)=>{const select=document.createElement('select');select.className='form-select';select.name=name;select.required=true;const empty=document.createElement('option');empty.value='';empty.textContent=label;select.append(empty);options.forEach(([value,text])=>{const option=document.createElement('option');option.value=value;option.textContent=text;if(value===selected)option.selected=true;select.append(option)});return select};
+const defaultNeededBy=()=>{const value=new Date(Date.now()+4*60*60*1000);value.setMinutes(value.getMinutes()-value.getTimezoneOffset());return value.toISOString().slice(0,16)};
+banks.forEach(bank=>{
+  const meta=`${bank.count} available unit(s) · ${bank.distance===null?'distance unavailable':bank.distance+' km'}`;
+  const col=document.createElement('div');col.className='col-md-6';
+  const card=document.createElement('article');card.className='card p-3 h-100';
+  const title=document.createElement('strong');title.textContent=bank.name;
+  const details=document.createElement('span');details.textContent=`${bank.city||''} · ${meta}`;
+  card.append(title,details);
+  const form=document.createElement('form');form.className='row g-2 mt-2';form.method='post';form.action=`/dashboard/hospital/radar/${encodeURIComponent(bank.id)}/ask/`;
+  const csrf=document.createElement('input');csrf.type='hidden';csrf.name='csrfmiddlewaretoken';csrf.value='{{ csrf_token }}';form.append(csrf);
+  form.append(createSelect('blood_group','Choose blood group',groupOptions,selectedGroup));
+  form.append(createSelect('component','Choose component',componentOptions,selectedComponent));
+  const quantity=document.createElement('input');quantity.type='number';quantity.name='units_requested';quantity.className='form-control';quantity.min='1';quantity.max='100';quantity.value='1';quantity.required=true;quantity.setAttribute('aria-label','Units requested');form.append(quantity);
+  const urgency=document.createElement('input');urgency.type='hidden';urgency.name='urgency';urgency.value='emergency';form.append(urgency);
+  const neededBy=document.createElement('input');neededBy.type='datetime-local';neededBy.name='needed_by';neededBy.className='form-control';neededBy.required=true;neededBy.value=defaultNeededBy();form.append(neededBy);
+  const submit=document.createElement('button');submit.className='btn btn-sm btn-danger';submit.textContent='Send emergency request';form.append(submit);
+  card.append(form);col.append(card);list.append(col);
+});
+if(typeof window.maplibregl!=='undefined'&&banks.some(bank=>bank.lat!==null&&bank.lon!==null)){
+  const map=new maplibregl.Map({container:mapHost,style:'https://tiles.openfreemap.org/styles/liberty',center:[78.96,20.59],zoom:5});
+  const nearby=banks.filter(bank=>bank.lat!==null&&bank.lon!==null);
+  nearby.forEach(bank=>{new maplibregl.Marker({color:'#c62828'}).setLngLat([bank.lon,bank.lat]).setPopup(new maplibregl.Popup().setText(bank.name+' · '+bank.count+' available unit(s)')).addTo(map)});
+  if(nearby.length===1)map.setCenter([nearby[0].lon,nearby[0].lat]).setZoom(9);else if(nearby.length>1){const bounds=new maplibregl.LngLatBounds();nearby.forEach(bank=>bounds.extend([bank.lon,bank.lat]));map.fitBounds(bounds,{padding:28,maxZoom:9})}
+}else{
+  mapHost.style.height='auto';mapHost.className='alert alert-secondary mb-4';
+  mapHost.textContent=banks.length?'Interactive map tiles are unavailable here; the nearby bank list below is still available.':'No participating banks with available stock were found in this radius.';
+}
+</script>
+{% endblock %}

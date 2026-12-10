@@ -3,7 +3,7 @@
 <h1 class="h3 fw-bold mb-3">{{ title }}</h1>
 <form method="post" class="bl-card" style="max-width:640px" novalidate>{% csrf_token %}
   {{ form.non_field_errors }}
-  {% for f in form %}<div class="mb-3"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label> {{ f }}
+  {% for f in form %}<div class="mb-3"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label> {{ f }}{% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}
     {% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
   {% if correction %}<div class="mb-3"><label class="form-label" for="id_correction_reason">Correction reason</label><input id="id_correction_reason" name="correction_reason" class="form-control" required maxlength="255"></div>{% endif %}
   <button class="btn btn-danger">Save</button>

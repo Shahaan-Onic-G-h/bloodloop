@@ -10,7 +10,7 @@ from .services import verify_chain
 
 
 def _logs(request):
-    rows = AuditLog.objects.select_related("user")
+    rows = AuditLog.objects.filter(is_demo=request.user.is_demo).select_related("user")
     if request.GET.get("user", "").isdigit():
         rows = rows.filter(user_id=int(request.GET["user"]))
     if request.GET.get("action"):

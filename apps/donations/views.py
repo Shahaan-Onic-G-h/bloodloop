@@ -27,8 +27,10 @@ class CampForm(forms.ModelForm):
 
 @role_required("donor")
 def appointments(request):
-    banks = BloodBank.objects.filter(user__is_verified=True, user__is_active=True).order_by("name")
-    camps = DonationCamp.objects.filter(is_active=True, bank__user__is_verified=True, starts_at__gt=timezone.now()).select_related("bank")
+    demo = request.user.is_demo
+    banks = BloodBank.objects.filter(is_demo=demo, user__is_demo=demo, user__is_verified=True, user__is_active=True).order_by("name")
+    camps = DonationCamp.objects.filter(is_demo=demo, bank__is_demo=demo, is_active=True,
+        bank__user__is_verified=True, starts_at__gt=timezone.now()).select_related("bank")
     if request.method == "POST":
         bank = get_object_or_404(BloodBank, pk=request.POST.get("bank_id"), user__is_verified=True, user__is_active=True)
         camp = None

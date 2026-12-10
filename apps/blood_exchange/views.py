@@ -13,9 +13,9 @@ from .services import approve_exchange, create_offer, decline_exchange, request_
 @role_required("blood_bank")
 def exchange_home(request):
     bank = get_object_or_404(BloodBank, user=request.user)
-    offers = ExchangeOffer.objects.filter(status=ExchangeOffer.Status.OPEN).exclude(bank=bank).select_related("bank").prefetch_related("items__unit")
+    offers = ExchangeOffer.objects.filter(is_demo=bank.is_demo, status=ExchangeOffer.Status.OPEN).exclude(bank=bank).select_related("bank").prefetch_related("items__unit")
     own_offers = ExchangeOffer.objects.filter(bank=bank).prefetch_related("items__unit", "requests__requester_bank")
-    available = bank.units.filter(status=Status.AVAILABLE)
+    available = bank.units.filter(is_demo=bank.is_demo, status=Status.AVAILABLE)
     return render(request, "exchange/home.html", {"role": "blood_bank", "sidebar": SIDEBAR["blood_bank"], "offers": offers, "own_offers": own_offers, "available": available})
 
 
@@ -58,5 +58,5 @@ def decide(request, exchange_id):
 
 @role_required("admin")
 def admin_exchanges(request):
-    rows = ExchangeRequest.objects.select_related("offer__bank", "requester_bank").prefetch_related("offer__items__unit").order_by("-created_at")
+    rows = ExchangeRequest.objects.filter(is_demo=request.user.is_demo).select_related("offer__bank", "requester_bank").prefetch_related("offer__items__unit").order_by("-created_at")
     return render(request, "exchange/admin.html", {"role": "admin", "sidebar": SIDEBAR["admin"], "rows": rows})

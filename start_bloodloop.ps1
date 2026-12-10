@@ -16,17 +16,19 @@ if (-not (Test-Path '.env')) {
 if (Select-String -Path '.env' -Pattern '^(DJANGO_SECRET_KEY|DB_PASSWORD|MYSQL_ROOT_PASSWORD)=replace-' -Quiet) {
     throw 'Edit .env and replace DJANGO_SECRET_KEY, DB_PASSWORD, and MYSQL_ROOT_PASSWORD before starting BLOODLOOP. See README.md.'
 }
-$portOwner = Get-NetTCPConnection -LocalPort 3306 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+$dbPortLine = Get-Content '.env' | Where-Object { $_ -match '^DB_PORT=' } | Select-Object -First 1
+$dbPort = if ($dbPortLine) { [int]($dbPortLine -replace '^DB_PORT=', '') } else { 3306 }
+$portOwner = Get-NetTCPConnection -LocalPort $dbPort -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
 $mysqlContainerId = (docker compose ps -q mysql | Select-Object -First 1)
 $composeOwnsPort = $false
 if ($mysqlContainerId) {
     $publishedPort = docker port $mysqlContainerId 3306/tcp 2>$null
-    $composeOwnsPort = ($publishedPort | Where-Object { $_ -match ':3306$' }).Count -gt 0
+    $composeOwnsPort = ($publishedPort | Where-Object { $_ -match ":$dbPort$" }).Count -gt 0
 }
 if ($portOwner -and -not $composeOwnsPort) {
     $owner = Get-Process -Id $portOwner.OwningProcess -ErrorAction SilentlyContinue
     $ownerName = if ($owner) { $owner.ProcessName } else { "PID $($portOwner.OwningProcess)" }
-    throw "Host port 3306 is already in use by $ownerName. Stop that service or change the BLOODLOOP port in .env and docker-compose.yml."
+    throw "Host port $dbPort is already in use by $ownerName. Stop that service or change the BLOODLOOP port in .env and docker-compose.yml."
 }
 
 docker compose config --quiet

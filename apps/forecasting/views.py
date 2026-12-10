@@ -21,8 +21,9 @@ from .models import DemandPrediction
 @login_required
 def analytics(request):
     role = request.user.role
-    units = BloodUnit.objects.filter(is_demo=False, bank__is_demo=False)
-    requests = BloodRequest.objects.filter(is_demo=False, hospital__is_demo=False)
+    demo = request.user.is_demo
+    units = BloodUnit.objects.filter(is_demo=demo, bank__is_demo=demo, bank__user__is_demo=demo)
+    requests = BloodRequest.objects.filter(is_demo=demo, hospital__is_demo=demo, hospital__user__is_demo=demo)
     if role == "blood_bank":
         bank = BloodBank.objects.get(user=request.user)
         units = units.filter(bank=bank)
@@ -47,17 +48,17 @@ def analytics(request):
     months = sorted(set(request_months) | set(donations))
     expiry_count = units.filter(status=Status.AVAILABLE, expiry_date__gte=today, expiry_date__lte=today + timedelta(days=30)).count()
     if role == "blood_bank":
-        completed = BloodDispatch.objects.filter(bank=bank, is_demo=False, receipt__isnull=False).count()
-        exchanges = ExchangeRequest.objects.filter(offer__bank=bank, is_demo=False, status="approved").count() + ExchangeRequest.objects.filter(requester_bank=bank, is_demo=False, status="approved").count()
+        completed = BloodDispatch.objects.filter(bank=bank, is_demo=demo, receipt__isnull=False).count()
+        exchanges = ExchangeRequest.objects.filter(offer__bank=bank, is_demo=demo, status="approved").count() + ExchangeRequest.objects.filter(requester_bank=bank, is_demo=demo, status="approved").count()
     elif role == "hospital":
-        completed = BloodDispatch.objects.filter(hospital=hospital, is_demo=False, receipt__isnull=False).count()
+        completed = BloodDispatch.objects.filter(hospital=hospital, is_demo=demo, receipt__isnull=False).count()
         exchanges = 0
     elif role == "donor":
         completed = units.filter(status__in=["received", "discarded"]).count()
         exchanges = 0
     else:
-        completed = BloodDispatch.objects.filter(is_demo=False, receipt__isnull=False).count()
-        exchanges = ExchangeRequest.objects.filter(is_demo=False, status="approved").count()
+        completed = BloodDispatch.objects.filter(is_demo=demo, receipt__isnull=False).count()
+        exchanges = ExchangeRequest.objects.filter(is_demo=demo, status="approved").count()
     chart_data = {"groups": by_group, "months": months, "requests": [request_months[m] for m in months], "donations": [donations[m] for m in months]}
     return render(request, "analytics/dashboard.html", {"role": role, "sidebar": SIDEBAR[role], "chart_data": json.dumps(chart_data),
         "expiry_count": expiry_count, "completed": completed, "exchanges": exchanges, "has_data": bool(by_group or months)})
@@ -67,9 +68,11 @@ def analytics(request):
 def forecast_dashboard(request):
     if request.user.role != "admin":
         raise PermissionDenied
-    rows = DemandPrediction.objects.select_related("bank").filter(bank__isnull=False).order_by("week_start", "blood_group", "component")
+    rows = DemandPrediction.objects.select_related("bank").filter(bank__isnull=False,
+        uses_demo_data=request.user.is_demo, bank__is_demo=request.user.is_demo).order_by("week_start", "blood_group", "component")
     latest_weeks = sorted(set(rows.values_list("week_start", flat=True)))[-4:]
-    stock = {(item["bank_id"], item["blood_group"], item["component"]): item["units"] for item in BloodUnit.objects.filter(is_demo=False, bank__is_demo=False, status=Status.AVAILABLE, expiry_date__gte=timezone.localdate(), bank__user__is_verified=True).values("bank_id", "blood_group", "component").annotate(units=Count("id"))}
+    demo = request.user.is_demo
+    stock = {(item["bank_id"], item["blood_group"], item["component"]): item["units"] for item in BloodUnit.objects.filter(is_demo=demo, bank__is_demo=demo, status=Status.AVAILABLE, expiry_date__gte=timezone.localdate(), bank__user__is_verified=True).values("bank_id", "blood_group", "component").annotate(units=Count("id"))}
     data = []
     segments = {}
     for row in rows.filter(week_start__in=latest_weeks):

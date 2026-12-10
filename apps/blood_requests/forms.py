@@ -7,8 +7,8 @@ from .models import BloodRequest
 class BloodRequestForm(forms.ModelForm):
     class Meta:
         model = BloodRequest
-        fields = ("blood_group", "component", "units_requested", "needed_by", "urgency", "notes")
-        widgets = {"needed_by": forms.DateTimeInput(attrs={"type": "datetime-local"}), "notes": forms.Textarea(attrs={"rows": 3})}
+        fields = ("patient_reference", "blood_group", "component", "units_requested", "needed_by", "urgency", "notes")
+        widgets = {"patient_reference": forms.TextInput(attrs={"placeholder": "e.g. DEMO-CASE-0001"}), "needed_by": forms.DateTimeInput(attrs={"type": "datetime-local"}), "notes": forms.Textarea(attrs={"rows": 3})}
 
     urgency = forms.ChoiceField(choices=[("routine", "Routine"), ("urgent", "Urgent"), ("emergency", "Emergency")])
 
@@ -18,6 +18,8 @@ class BloodRequestForm(forms.ModelForm):
         self.fields["component"].choices = Component.choices
         for field in self.fields.values():
             field.widget.attrs["class"] = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
+        self.fields["patient_reference"].label = "Non-identifying patient case reference"
+        self.fields["patient_reference"].help_text = "Use your hospital’s case ID. Do not enter a patient name, date of birth, or other personal details."
 
     def clean_units_requested(self):
         value = self.cleaned_data["units_requested"]

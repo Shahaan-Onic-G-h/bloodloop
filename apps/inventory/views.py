@@ -130,10 +130,11 @@ def bank_profile(request):
 
 def find_blood(request):
     """Public search. Counts only: available, unexpired units. Indicative, not a reservation or clinical match."""
+    demo = bool(request.user.is_authenticated and request.user.is_demo)
     group, comp, city = request.GET.get("group", ""), request.GET.get("component", ""), request.GET.get("city", "").strip()
     results = None
     if group in BloodGroup.values:
-        qs = BloodUnit.objects.filter(is_demo=False, bank__is_demo=False, status=Status.AVAILABLE, expiry_date__gte=date.today(), blood_group=group, bank__user__is_verified=True)
+        qs = BloodUnit.objects.filter(is_demo=demo, bank__is_demo=demo, bank__user__is_demo=demo, status=Status.AVAILABLE, expiry_date__gte=date.today(), blood_group=group, bank__user__is_verified=True)
         if comp in Component.values:
             qs = qs.filter(component=comp)
         if city:

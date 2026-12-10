@@ -1,6 +1,6 @@
 # BLOODLOOP
 
-BLOODLOOP is a Django and MySQL academic platform for blood bank coordination. It includes four role-specific dashboards, institution verification, inventory and request workflows, simulated advisory features, and Django admin. Homepage network counts are illustrative. Advanced features are not validated clinical functionality; see [clinical simulation boundaries](docs/clinical-simulation-notes.md).
+BLOODLOOP is a Django and MySQL academic platform for blood bank coordination. It includes four role-specific dashboards, institution verification, inventory and request workflows, and simulated matching, expiry rescue, emergency coordination, demand forecasting, exchange, rare-donor registry, journey tracking, disaster response, donor passport, and analytics modules. Homepage network counts are illustrative. These features are not validated clinical functionality; see [clinical simulation boundaries](docs/clinical-simulation-notes.md).
 
 See the [BLOODLOOP project report](docs/BLOODLOOP_Project_Report.md) for the project overview, architecture, workflows, verification results, setup, and limitations. A formatted [Word report](docs/BLOODLOOP_Project_Report.docx) is also available.
 
@@ -20,12 +20,11 @@ After starting MySQL and applying migrations, run these commands from the projec
 ```powershell
 python manage.py seed_demo_data
 python manage.py verify_audit_chain
-python manage.py test tests
 ```
 
-The seed command is idempotent and creates fictional records explicitly marked as demo, including temperature readings marked simulated. Demo accounts use the local-only password `Demo-Passw0rd!`; do not expose these accounts outside a private development machine. The command creates no Django superuser. Create an administrator with `python manage.py createsuperuser` when needed.
+The seed command is idempotent and creates fictional training records: 120 donors, 30 hospitals, and 23 blood banks across South India, including 10 Tamil Nadu cities, with stock across groups and components, historical demand, active request scenarios, appointments, exchange offers, emergency drills, cold-chain excursions, and tracked unit journeys. Training accounts use the local-only password `Demo-Passw0rd!`; usernames include `admin`, `demo_hospital` / `demo_hospital2`, `demo_bank1` / `demo_bank2`, and `demo_donor` / `demo_donor02`. Do not expose these accounts outside a private development machine. The command creates no Django superuser. Create an administrator with `python manage.py createsuperuser` when needed.
 
-Retrain forecasts with `python manage.py retrain_demand_model`. Demo records are excluded by default. `python manage.py retrain_demand_model --include-demo` is for simulation and labels the resulting forecasts as demo-trained; those forecasts are excluded from other recommendations.
+Retrain forecasts with `python manage.py retrain_demand_model`. Demo records are excluded by default. `python manage.py retrain_demand_model --include-demo` is for simulation and labels the resulting forecasts as demo-trained; those forecasts are excluded from operational recommendations. A demo administrator can use the included seeded records to explore the workflows immediately after logging in.
 
 ## Download and install on Windows
 
@@ -117,7 +116,7 @@ Follow Django's prompts for a username, email address, and password. Superusers 
 
 ### 6. Use the current website
 
-Use **Register** to create a donor, hospital, or blood bank account, and **Log in** to open its role-specific dashboard. Institutions remain pending until a system administrator approves them. The admin dashboard includes user counts and institution verification. Dashboard links lead to the existing coordination modules; some advanced features described on the homepage remain incomplete or simulated. Never use this academic system to make eligibility, compatibility, release, or transfusion decisions.
+Use **Log in** with a seeded demo account to explore the fictional network, or **Register** to create an account. Institutions remain pending until a system administrator approves them. Dashboard links lead to role-specific coordination modules. Features model workflows for demonstration; they do not make eligibility, compatibility, release, or transfusion decisions. Never use this academic system for patient care.
 
 ## Everyday start and stop
 

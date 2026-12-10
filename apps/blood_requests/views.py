@@ -80,8 +80,9 @@ def bank_requests(request):
     if not request.user.is_verified:
         raise PermissionDenied("Your blood bank must be verified before reviewing requests.")
     bank = get_object_or_404(BloodBank, user=request.user)
-    rows = BloodRequest.objects.filter(status__in=[BloodRequest.Status.OPEN, BloodRequest.Status.PARTIAL]).select_related("hospital").order_by("needed_by")
-    stock = bank.units.filter(status=Status.AVAILABLE, expiry_date__gte=timezone.localdate())
+    rows = BloodRequest.objects.filter(is_demo=request.user.is_demo, hospital__is_demo=request.user.is_demo,
+        status__in=[BloodRequest.Status.OPEN, BloodRequest.Status.PARTIAL]).select_related("hospital").order_by("needed_by")
+    stock = bank.units.filter(is_demo=bank.is_demo, status=Status.AVAILABLE, expiry_date__gte=timezone.localdate())
     rows = list(rows)
     for item in rows:
         candidates = stock.filter(component=item.component)

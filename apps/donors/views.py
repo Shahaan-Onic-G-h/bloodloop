@@ -68,7 +68,8 @@ def rare_registry(request):
 def rare_search(request):
     from .models import RareDonorRegistry
     if request.user.role == "blood_bank" and not request.user.is_verified: raise PermissionDenied
-    rows = RareDonorRegistry.objects.filter(opted_in=True, verified_at__isnull=False, donor__is_active=True).select_related("donor").order_by("blood_group")
+    rows = RareDonorRegistry.objects.filter(is_demo=request.user.is_demo, donor__is_demo=request.user.is_demo,
+        opted_in=True, verified_at__isnull=False, donor__is_active=True).select_related("donor").order_by("blood_group")
     if request.GET.get("group"):
         rows = rows.filter(blood_group=request.GET["group"])
     if request.GET.get("q"):
